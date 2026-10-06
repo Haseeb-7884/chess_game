@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Chessverse",
+    "slug": "chessverse",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#D9A441",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "88f3d136-1f9c-4abc-889c-727b8fbc26b2"
+      }
+    },
+    "owner": "thadda",
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Chessverse uses the camera to scan a friend’s invite QR code.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
+    "scheme": "chessverse"
+  }
+}
