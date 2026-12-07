@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { BackHandler, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Keyboard, Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Session } from '@supabase/supabase-js';
+import { AboutScreen } from './components/AboutScreen';
 import { AuthScreen } from './components/AuthScreen';
 import { BottomTabs, type TabKey } from './components/BottomTabs';
 import { ChallengeFriendScreen } from './components/ChallengeFriendScreen';
 import { ComputerGameScreen } from './components/ComputerGameScreen';
 import { ComputerSetupScreen, type ComputerConfig } from './components/ComputerSetupScreen';
+import { DeleteAccountScreen } from './components/DeleteAccountScreen';
 import { EditProfileScreen } from './components/EditProfileScreen';
 import { GameModeSelectScreen } from './components/GameModeSelectScreen';
 import { GameScreen } from './components/GameScreen';
 import { HistoryScreen } from './components/HistoryScreen';
 import { HomeScreen } from './components/HomeScreen';
 import { InboxScreen } from './components/InboxScreen';
+import { LegalOverlay } from './components/LegalOverlay';
 import { ProfileScreen } from './components/ProfileScreen';
 import { QuickMatchScreen } from './components/QuickMatchScreen';
 import { ResetPasswordScreen } from './components/ResetPasswordScreen';
@@ -23,6 +26,7 @@ import { ScreenTransition } from './components/ScreenTransition';
 import { SplashScreen } from './components/SplashScreen';
 import { WebHeader, type NavKey } from './components/WebHeader';
 import { boardTheme } from './constants/theme';
+import type { LegalDocId } from './constants/legal';
 import { runBackGuard } from './lib/backGuard';
 import { remainingMsFor } from './lib/clock';
 import { claimTimeout, fetchActiveGame, joinGame, type GameRow } from './lib/game';
@@ -30,7 +34,7 @@ import type { ReplayTarget } from './lib/history';
 import { loadBoardStyle } from './lib/boardStyle';
 import { listenForAuthLinks, listenForJoinLinks } from './lib/links';
 import { clearInProgress, loadInProgress, type InProgressGame } from './lib/localGames';
-import { fetchProfile, type Profile } from './lib/profile';
+import { ensureProfile, type Profile } from './lib/profile';
 import { supabase } from './lib/supabase';
 import { DEFAULT_TIME_CONTROL, type TimeControl } from './lib/timeControls';
 import { usePowerSaver } from './lib/power';
@@ -38,6 +42,19 @@ import { useAppLifecycle } from './lib/useAppState';
 import { useChallenges } from './lib/useChallenges';
 import { useLayout, WEB_HEADER_HEIGHT } from './lib/useLayout';
 import { useOnline } from './lib/useOnline';
+import { Tap } from './components/Tap';
+import { LearnScreen } from './components/LearnScreen';
+import { LearnHubScreen } from './components/LearnHubScreen';
+import { OpeningTrainerScreen } from './components/OpeningTrainerScreen';
+import { PuzzleScreen } from './components/PuzzleScreen';
+import { useDiscoveries } from './lib/discoveries';
+import { EdgeSwipeBack } from './components/EdgeSwipeBack';
+import { isStandalone, setupWebShell } from './lib/webShell';
+import { useBrowserBack } from './lib/useBrowserBack';
+import { useWebTitleAlert } from './lib/webTitle';
+import { ThemeProvider, makeStyles, useTheme } from './lib/theme';
+
+setupWebShell();
 
 type Screen =
   | 'home'
@@ -52,17 +69,27 @@ type Screen =
   | 'history'
   | 'replay'
   | 'editProfile'
+  | 'about'
+  | 'deleteAccount'
   | 'resetPassword'
-  | 'auth';
+  | 'auth'
+  | 'learn'
+  | 'library'
+  | 'trainer'
+  | 'puzzles';
 
 // Screens that only make sense with an account (and a connection).
-const ACCOUNT_SCREENS: Screen[] = ['quickMatch', 'challengeFriend', 'inbox', 'game', 'editProfile', 'resetPassword'];
+const ACCOUNT_SCREENS: Screen[] = ['quickMatch', 'challengeFriend', 'inbox', 'game', 'editProfile', 'resetPassword', 'deleteAccount'];
 // Screens that use the whole browser width (the board layout manages its own columns).
-const FULL_WIDTH_SCREENS: Screen[] = ['game', 'computerGame', 'replay'];
+const FULL_WIDTH_SCREENS: Screen[] = ['game', 'computerGame', 'replay', 'trainer', 'puzzles'];
 
 // Phone navigation: which bottom tab each screen belongs to, and where each tab lands.
 const TAB_OF: Partial<Record<Screen, TabKey>> = {
   home: 'home',
+  learn: 'learn',
+  library: 'learn',
+  trainer: 'learn',
+  puzzles: 'learn',
   modeSelect: 'play',
   quickMatch: 'play',
   challengeFriend: 'play',
@@ -72,16 +99,19 @@ const TAB_OF: Partial<Record<Screen, TabKey>> = {
   replay: 'history',
   profile: 'profile',
   editProfile: 'profile',
+  about: 'profile',
+  deleteAccount: 'profile',
   resetPassword: 'profile',
 };
 const TAB_ROOT: Record<TabKey, Screen> = {
   home: 'home',
   play: 'modeSelect',
+  learn: 'learn',
   history: 'history',
   profile: 'profile',
 };
 // Screens that take over the whole display: no bottom tabs (so a stray tap can't leave a live game).
-const IMMERSIVE_SCREENS: Screen[] = ['game', 'computerGame', 'replay'];
+const IMMERSIVE_SCREENS: Screen[] = ['game', 'computerGame', 'replay', 'trainer', 'puzzles'];
 
 // If the session lookup hangs (offline with an expired token, flaky network), don't sit on the
 // splash screen forever - fall through to sign-in / guest play. A real session that arrives
@@ -93,7 +123,31 @@ const SESSION_CHECK_TIMEOUT_MS = 3500;
 // instant flash straight into Home for a signed-in user.
 const MIN_SPLASH_MS = 900;
 
+/** The whole app lives inside the theme provider (light by default, dark on request; see lib/theme.tsx). */
 export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
+/**
+ * Floating notice banner. It is positioned from the very top of the screen, so on a phone it has to
+ * add the status-bar height itself or it would sit underneath the clock and battery icons.
+ */
+function NoticeWrap({ style, offset, children }: { style: StyleProp<ViewStyle>; offset: number; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[style, { top: offset + insets.top }]} pointerEvents="box-none">
+      {children}
+    </View>
+  );
+}
+
+function AppContent() {
+  const colors = useTheme();
+  const styles = useStyles();
   const [session, setSession] = useState<Session | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [splashElapsed, setSplashElapsed] = useState(false);
@@ -106,12 +160,16 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [computerConfig, setComputerConfig] = useState<ComputerConfig | null>(null);
   const [computerGameKey, setComputerGameKey] = useState(0);
+  const { unlockedCount } = useDiscoveries();
   const [replayTarget, setReplayTarget] = useState<ReplayTarget | null>(null);
   const [replayBack, setReplayBack] = useState<Screen>('home');
   const [savedComputerGame, setSavedComputerGame] = useState<InProgressGame | null>(null);
   const [computerResume, setComputerResume] = useState<InProgressGame | null>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [passwordFrom, setPasswordFrom] = useState<'recovery' | 'settings'>('settings');
+  // Privacy Policy / Terms / Community Rules / Credits, shown on top of whichever screen opened them.
+  const [legalDoc, setLegalDoc] = useState<LegalDocId | null>(null);
+  const [deleteFrom, setDeleteFrom] = useState<'about' | 'editProfile'>('about');
 
   const layout = useLayout();
   const online = useOnline();
@@ -125,6 +183,10 @@ export default function App() {
   replayBackRef.current = replayBack;
   const passwordFromRef = useRef(passwordFrom);
   passwordFromRef.current = passwordFrom;
+  const legalDocRef = useRef<LegalDocId | null>(legalDoc);
+  legalDocRef.current = legalDoc;
+  const deleteFromRef = useRef(deleteFrom);
+  deleteFromRef.current = deleteFrom;
   const userId = session?.user.id;
 
   useEffect(() => {
@@ -150,6 +212,7 @@ export default function App() {
       setSession(newSession);
       if (event === 'SIGNED_OUT') {
         setActiveGame(null);
+        setLegalDoc(null);
         setScreen('home');
       }
     });
@@ -235,6 +298,10 @@ export default function App() {
   // Android hardware / gesture back: step back through the app instead of closing it. Screens that
   // need to intercept it (a live game) register a guard (lib/backGuard.ts) that runs first.
   function goBack(): boolean {
+    if (legalDocRef.current) {
+      setLegalDoc(null);
+      return true;
+    }
     switch (screenRef.current) {
       case 'quickMatch':
       case 'challengeFriend':
@@ -250,6 +317,12 @@ export default function App() {
       case 'editProfile':
         setScreen('profile');
         return true;
+      case 'about':
+        setScreen('profile');
+        return true;
+      case 'deleteAccount':
+        setScreen(deleteFromRef.current);
+        return true;
       case 'auth':
         setScreen('home');
         return true;
@@ -259,7 +332,13 @@ export default function App() {
       case 'modeSelect':
       case 'history':
       case 'profile':
+      case 'learn':
         setScreen('home');
+        return true;
+      case 'library':
+      case 'trainer':
+      case 'puzzles':
+        setScreen('learn');
         return true;
       case 'game':
       case 'computerGame':
@@ -275,6 +354,10 @@ export default function App() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => runBackGuard() || goBackRef.current());
     return () => sub.remove();
   }, []);
+  // Browsers: the swipe-back gesture / Back button walks back through the app's screens too.
+  useBrowserBack(screen, () => runBackGuard() || goBackRef.current());
+  // iPhone app (no system back gesture) and the installed web app (no browser chrome): draw our own edge swipe.
+  const edgeSwipe = Platform.OS === 'ios' || isStandalone();
 
   // Pending challenges (received + sent). When a friend accepts a challenge I sent, take me
   // straight into the game - unless I'm already mid-game, which we never interrupt.
@@ -282,6 +365,9 @@ export default function App() {
     if (screenRef.current === 'game') return;
     enterGame(game.id, game.white_id === userId ? 'w' : 'b');
   });
+
+  // Browser tab title: "(2) Challenges" while the tab is in the background and friends are waiting for an answer.
+  useWebTitleAlert('challenge', inbox.incoming.length > 0 ? `(${inbox.incoming.length}) Challenge${inbox.incoming.length > 1 ? 's' : ''}` : null);
 
   // Invite links / QR codes opened while the app is running (or that launched it).
   useEffect(() => {
@@ -359,7 +445,10 @@ export default function App() {
       return;
     }
     let cancelled = false;
-    fetchProfile(userId).then((result) => {
+    // Normally the profile was created during sign-up; if it is missing (older account / sign-up hiccup) make it now.
+    const wanted =
+      (session?.user.user_metadata?.username as string | undefined) ?? session?.user.email?.split('@')[0] ?? 'player';
+    ensureProfile(userId, wanted).then((result) => {
       if (!cancelled) setProfile(result);
     });
     return () => {
@@ -419,6 +508,16 @@ export default function App() {
     setScreen('computerGame');
   }
 
+  // "Play on" from the opening trainer: carry the position into a game against Zeno.
+  function playOnFromTrainer(pgn: string, side: 'w' | 'b') {
+    clearInProgress();
+    setSavedComputerGame(null);
+    setComputerResume({ pgn, level: 'medium', playerColor: side, startedAt: Date.now(), moves: 0 });
+    setComputerConfig({ level: 'medium', color: side });
+    setComputerGameKey((k) => k + 1);
+    setScreen('computerGame');
+  }
+
   function selectTab(tab: TabKey) {
     setScreen(TAB_ROOT[tab]);
   }
@@ -443,6 +542,8 @@ export default function App() {
         onSignIn={goSignIn}
         savedComputerGame={savedComputerGame}
         onResumeComputer={resumeComputer}
+        onOpenLibrary={() => setScreen('learn')}
+        unlockedCount={unlockedCount}
       />
     );
   }
@@ -451,7 +552,7 @@ export default function App() {
   if (showSplash) {
     content = <SplashScreen />;
   } else if (currentScreen === 'auth') {
-    content = <AuthScreen onPlayOffline={goHome} onBack={goHome} online={online} />;
+    content = <AuthScreen onPlayOffline={goHome} onBack={goHome} online={online} onOpenLegal={setLegalDoc} />;
   } else if (currentScreen === 'home') {
     content = renderHome();
   } else if (currentScreen === 'profile') {
@@ -469,6 +570,36 @@ export default function App() {
         country={profile?.country}
         avatarColor={profile?.avatar_color}
         onEditProfile={() => setScreen('editProfile')}
+        onAbout={() => setScreen('about')}
+      />
+    );
+  } else if (currentScreen === 'about') {
+    content = (
+      <AboutScreen
+        onBack={() => setScreen('profile')}
+        onOpenDoc={setLegalDoc}
+        onDeleteAccount={
+          userId
+            ? () => {
+                setDeleteFrom('about');
+                setScreen('deleteAccount');
+              }
+            : undefined
+        }
+      />
+    );
+  } else if (currentScreen === 'deleteAccount') {
+    content = (
+      <DeleteAccountScreen
+        username={displayName}
+        online={online}
+        onBack={() => setScreen(deleteFrom)}
+        onDeleted={() => {
+          setNotice('Your account was deleted.');
+          setActiveGame(null);
+          setSession(null);
+          setScreen('home');
+        }}
       />
     );
   } else if (currentScreen === 'editProfile') {
@@ -482,6 +613,10 @@ export default function App() {
         onChangePassword={() => {
           setPasswordFrom('settings');
           setScreen('resetPassword');
+        }}
+        onDeleteAccount={() => {
+          setDeleteFrom('editProfile');
+          setScreen('deleteAccount');
         }}
       />
     );
@@ -567,6 +702,22 @@ export default function App() {
         onGameReady={enterGame}
       />
     );
+  } else if (currentScreen === 'learn') {
+    content = (
+      <LearnHubScreen
+        onBack={goHome}
+        onOpenTrainer={() => setScreen('trainer')}
+        onOpenPuzzles={() => setScreen('puzzles')}
+        onOpenLibrary={() => setScreen('library')}
+        onPlayZeno={() => setScreen('computerSetup')}
+      />
+    );
+  } else if (currentScreen === 'library') {
+    content = <LearnScreen onBack={() => setScreen('learn')} onPlayComputer={() => setScreen('computerSetup')} />;
+  } else if (currentScreen === 'trainer') {
+    content = <OpeningTrainerScreen onBack={() => setScreen('learn')} onPlayOn={playOnFromTrainer} />;
+  } else if (currentScreen === 'puzzles') {
+    content = <PuzzleScreen onBack={() => setScreen('learn')} />;
   } else if (currentScreen === 'inbox') {
     content = (
       <InboxScreen onBack={() => setScreen(inboxFrom)} userId={userId} inbox={inbox} onGameReady={enterGame} />
@@ -599,7 +750,9 @@ export default function App() {
   const activeNav: NavKey =
     currentScreen === 'home'
       ? 'home'
-      : currentScreen === 'history' || currentScreen === 'replay'
+      : ['learn', 'library', 'trainer', 'puzzles'].includes(currentScreen)
+        ? 'learn'
+        : currentScreen === 'history' || currentScreen === 'replay'
         ? 'history'
         : ['modeSelect', 'quickMatch', 'challengeFriend', 'computerSetup', 'computerGame', 'game'].includes(currentScreen)
           ? 'play'
@@ -622,7 +775,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.flex}>
       <SafeAreaProvider>
-        <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+        <SafeAreaView style={[styles.container, showSplash && styles.containerSplash]} edges={['top', 'bottom']}>
           {showHeader && (
             <WebHeader
               active={activeNav}
@@ -633,6 +786,7 @@ export default function App() {
               pendingChallenges={inbox.incoming.length}
               onHome={goHome}
               onPlay={() => setScreen('modeSelect')}
+              onLearn={() => setScreen('learn')}
               onHistory={() => setScreen('history')}
               onInbox={userId ? () => openInbox('home') : undefined}
               onProfile={() => setScreen('profile')}
@@ -652,32 +806,44 @@ export default function App() {
               signedIn={signedIn}
             />
           )}
-          {notice && (
-            <View style={[styles.noticeWrap, { top: showHeader ? WEB_HEADER_HEIGHT + 12 : 12 }]} pointerEvents="box-none">
-              <Pressable style={styles.notice} onPress={() => setNotice(null)}>
-                <Text style={styles.noticeText}>{notice}</Text>
-              </Pressable>
-            </View>
+          {legalDoc && !showSplash && (
+            <LegalOverlay doc={legalDoc} onClose={() => setLegalDoc(null)} onOpenDoc={setLegalDoc} />
           )}
-          <StatusBar style="light" />
+          {edgeSwipe && !layout.shell && !showSplash && currentScreen !== 'home' && (
+            <EdgeSwipeBack
+              onBack={() => {
+                runBackGuard() || goBackRef.current();
+              }}
+            />
+          )}
+          {notice && (
+            <NoticeWrap style={styles.noticeWrap} offset={showHeader ? WEB_HEADER_HEIGHT + 12 : 12}>
+              <Tap style={styles.notice} onPress={() => setNotice(null)}>
+                <Text style={styles.noticeText}>{notice}</Text>
+              </Tap>
+            </NoticeWrap>
+          )}
+          <StatusBar style={showSplash || colors.isDark ? 'light' : 'dark'} />
         </SafeAreaView>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   flex: { flex: 1 },
-  container: { flex: 1, backgroundColor: boardTheme.background },
+  container: { flex: 1, backgroundColor: colors.bg },
+  // The intro screen keeps the dark brand colour in both themes (it matches the app icon and the phone's own splash).
+  containerSplash: { backgroundColor: boardTheme.background },
   page: { flex: 1, width: '100%', alignSelf: 'center' },
   noticeWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 16 },
   notice: {
     width: '100%',
     maxWidth: 520,
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 16,
   },
-  noticeText: { color: boardTheme.dark, fontWeight: '700', fontSize: 13, textAlign: 'center' },
-});
+  noticeText: { color: colors.onAccent, fontWeight: '700', fontSize: 13, textAlign: 'center' },
+}));

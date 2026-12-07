@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>Chessverse – Play chess online</title>
+
+    <!-- Install / home-screen icons. The description and theme-color tags are added from app.json -> expo.web. -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-title" content="Chessverse" />
+    <meta name="application-name" content="Chessverse" />
+
+    <!-- Link previews (WhatsApp, iMessage, Telegram, X, LinkedIn). The site address in the tags below is filled in by tools/web/finalize.js (npm run build:web). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Chessverse" />
+    <meta property="og:title" content="Chessverse – a game of tricks and tactics" />
+    <meta property="og:description" content="Play friends online, find a quick match, take on Zeno, solve puzzles and learn openings, right in your browser." />
+    <meta property="og:image" content="%SITE_URL%/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Chessverse – a game of tricks and tactics" />
+    <meta name="twitter:description" content="Play friends online, find a quick match, take on Zeno, solve puzzles and learn openings, right in your browser." />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.jpg" />
+
+    <script>
+      (function () {
+        try {
+          var dark = window.localStorage.getItem('chessverse.theme.v1') === 'dark';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', dark ? 'dark' : 'light');
+          root.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="cv-theme-switch">
+      /* While the theme changes, nothing fades: every button and card changes in the same frame as the page. */
+      html[data-switching] *, html[data-switching] *::before, html[data-switching] *::after { transition: none !important; }
+    </style>
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* Page colour before the app starts: light by default, dark when the player chose it (the script below sets
+         data-theme from the saved choice before the first paint, so nothing flashes). */
+      html, body { background: #F5F3EE; }
+      html[data-theme="dark"], html[data-theme="dark"] body { background: #14122B; }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>
+      Chessverse needs JavaScript to run. Please turn it on in your browser and reload.
+    </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  </body>
+</html>

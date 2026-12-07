@@ -1,0 +1,86 @@
+[
+ {
+  "kind": "save",
+  "fen": "5K1k/5Q2/6p1/6P1/8/8/4q3/8 b - - 0 1",
+  "line": [
+   "Qe7+",
+   "Kxe7"
+  ],
+  "solutions": [
+   "Qe7+"
+  ],
+  "pieces": 6
+ },
+ {
+  "kind": "save",
+  "fen": "8/4Q3/7p/8/8/8/5q2/5k1K w - - 0 1",
+  "line": [
+   "Qe2+",
+   "Qxe2"
+  ],
+  "solutions": [
+   "Qe2+"
+  ],
+  "pieces": 5
+ },
+ {
+  "kind": "save",
+  "fen": "8/8/8/8/7p/6qk/8/3B3K w - - 0 1",
+  "line": [
+   "Bg4+",
+   "Qxg4"
+  ],
+  "solutions": [
+   "Bg4+"
+  ],
+  "pieces": 5
+ },
+ {
+  "kind": "save",
+  "fen": "8/8/8/8/7p/6qk/4B3/7K w - - 0 1",
+  "line": [
+   "Bg4+",
+   "Qxg4"
+  ],
+  "solutions": [
+   "Bg4+"
+  ],
+  "pieces": 5
+ },
+ {
+  "kind": "save",
+  "fen": "8/8/8/8/7p/5Bqk/8/7K w - - 0 1",
+  "line": [
+   "Bg4+",
+   "Qxg4"
+  ],
+  "solutions": [
+   "Bg4+"
+  ],
+  "pieces": 5
+ },
+ {
+  "kind": "save",
+  "fen": "8/8/8/7B/7p/6qk/8/7K w - - 0 1",
+  "line": [
+   "Bg4+",
+   "Qxg4"
+  ],
+  "solutions": [
+   "Bg4+"
+  ],
+  "pieces": 5
+ },
+ {
+  "kind": "save",
+  "fen": "5K1k/5Q1p/4r2P/8/8/8/8/8 b - - 0 1",
+  "line": [
+   "Re8+",
+   "Kxe8"
+  ],
+  "solutions": [
+   "Re8+"
+  ],
+  "pieces": 6
+ }
+]

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { isOffensiveName } from './usernameFilter';
 
 export type Profile = {
   id: string;
@@ -21,6 +22,7 @@ export const USERNAME_RULE = '3–20 characters: letters, numbers, dot, dash or 
 export function validateUsername(name: string): string | null {
   const value = name.trim();
   if (value.length < 3 || value.length > 20 || !/^[A-Za-z0-9_.-]+$/.test(value)) return USERNAME_RULE;
+  if (isOffensiveName(value)) return 'That username isn’t allowed. Please pick another one.';
   return null;
 }
 
@@ -47,6 +49,49 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
     return null;
   }
   return data as unknown as Profile;
+}
+
+/**
+ * Is this username already used by another player (capital letters don't matter)?
+ * Returns null when we couldn't find out (offline, table not set up) - the caller then simply carries on.
+ * Used before sign-up: if the name is taken, the database can only answer "Database error saving new user".
+ */
+export async function isUsernameTaken(name: string): Promise<boolean | null> {
+  const value = name.trim();
+  if (!value) return null;
+  // Escape ILIKE wildcards (_ is allowed in usernames) so the name is matched literally.
+  const escaped = value.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data, error } = await supabase.from('profiles').select('id').ilike('username', escaped).limit(1);
+  if (error) {
+    console.warn('Could not check the username:', error.message);
+    return null;
+  }
+  return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Makes sure a signed-in player has a profile row. The database normally creates it during sign-up; if that
+ * step was skipped (an older account, or a hiccup) it is created here. Returns the profile, or null if it
+ * could not be loaded or created (the app keeps working with the name from the account).
+ */
+export async function ensureProfile(userId: string, wantedUsername: string): Promise<Profile | null> {
+  const existing = await fetchProfile(userId);
+  if (existing) return existing;
+
+  let base = wantedUsername.replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 20);
+  if (base.length < 3) base = 'player';
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const username = attempt === 0 ? base : `${base.slice(0, 15)}_${Math.random().toString(36).slice(2, 6)}`;
+    // ON CONFLICT (id) DO NOTHING: never touches a profile that already exists.
+    const { error } = await supabase.from('profiles').upsert({ id: userId, username }, { onConflict: 'id', ignoreDuplicates: true });
+    if (!error) break;
+    if (error.code !== '23505') {
+      console.warn('Could not create the profile:', error.message);
+      return null;
+    }
+    // 23505 = that username is taken: try again with a short code after the name.
+  }
+  return fetchProfile(userId);
 }
 
 export async function fetchMembers(excludeUserId: string, limit = 30): Promise<Profile[]> {

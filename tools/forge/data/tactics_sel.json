@@ -1,0 +1,779 @@
+[
+ {
+  "id": "tactics-01",
+  "pack": "tactics",
+  "title": "Combination",
+  "fen": "r1bq1rk1/ppp1bppp/2n5/3p2BN/3Pn3/2N1P2P/PP1Q1PP1/R3KB1R b KQ - 2 11",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "combination",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Nxd2",
+   "Bxe7",
+   "Qxe7"
+  ],
+  "lesson": "Nxd2 wins about 7 pawns’ worth of material: Nxd2 Bxe7 Qxe7. A short sequence of forcing moves (checks, captures and threats) wins material.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your knight from e4."
+  ]
+ },
+ {
+  "id": "tactics-02",
+  "pack": "tactics",
+  "title": "Free piece",
+  "fen": "2k1r3/1pB2pp1/r6p/4p3/P3bn2/1P1P3P/5PPR/2R1KB2 w - - 0 31",
+  "goal": "win",
+  "n": 2,
+  "diff": 1,
+  "theme": "hanging",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "dxe4",
+   "Rc6",
+   "Rxc6"
+  ],
+  "lesson": "dxe4 wins about 4 pawns’ worth of material: dxe4 Rc6 Rxc6. A piece was left unprotected. Before every move, ask: what is attacked, and what is defended?",
+  "hints": [
+   "Before anything else: is any enemy piece left without protection?",
+   "Try moving your pawn from d3."
+  ]
+ },
+ {
+  "id": "tactics-03",
+  "pack": "tactics",
+  "title": "Combination",
+  "fen": "r2r3k/1pp2ppp/8/p3P3/2BqP1bP/P7/1P2QP2/3RR1K1 w - - 0 23",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "combination",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Rxd4",
+   "Bxe2",
+   "Rxd8+"
+  ],
+  "lesson": "Rxd4 wins about 5 pawns’ worth of material: Rxd4 Bxe2 Rxd8+. A short sequence of forcing moves (checks, captures and threats) wins material.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your rook from d1."
+  ]
+ },
+ {
+  "id": "tactics-04",
+  "pack": "tactics",
+  "title": "Fork",
+  "fen": "r2r3k/1pp2ppp/8/p3P3/2BRP2P/P7/1P2bP2/4R1K1 w - - 0 24",
+  "goal": "win",
+  "n": 2,
+  "diff": 2,
+  "theme": "fork",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Rxd8+",
+   "Rxd8",
+   "Rxe2"
+  ],
+  "lesson": "Rxd8+ wins about 5 pawns’ worth of material: Rxd8+ Rxd8 Rxe2. One piece attacks two targets at once. The opponent can only save one of them.",
+  "hints": [
+   "One piece can attack two valuable targets at once. Look at knight and queen jumps.",
+   "Try moving your rook from d4."
+  ]
+ },
+ {
+  "id": "tactics-05",
+  "pack": "tactics",
+  "title": "Combination",
+  "fen": "r1bqk1r1/1ppn1pbp/3p1Bp1/p3P3/Q1P1P3/2NB1N2/PP3PPP/R3K2R w KQq - 0 12",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "combination",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Bxd8",
+   "Kxd8",
+   "exd6"
+  ],
+  "lesson": "Bxd8 wins about 6 pawns’ worth of material: Bxd8 Kxd8 exd6. A short sequence of forcing moves (checks, captures and threats) wins material.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your bishop from f6."
+  ]
+ },
+ {
+  "id": "tactics-06",
+  "pack": "tactics",
+  "title": "Combination",
+  "fen": "2rr2k1/1b3pp1/p6p/1p2N3/3p4/1PP5/P6P/R1RK4 b - - 0 28",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "combination",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "dxc3+",
+   "Ke2",
+   "Re8"
+  ],
+  "lesson": "dxc3+ wins about 4 pawns’ worth of material: dxc3+ Ke2 Re8. A short sequence of forcing moves (checks, captures and threats) wins material.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your pawn from d4."
+  ]
+ },
+ {
+  "id": "tactics-07",
+  "pack": "tactics",
+  "title": "Pin",
+  "fen": "2rr2k1/1b3pp1/p6p/1p2N3/8/1Pp5/P6P/R1R1K3 b - - 1 29",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "pin",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Re8",
+   "Ke2",
+   "Rxe5+"
+  ],
+  "lesson": "Re8 wins about 4 pawns’ worth of material: Re8 Ke2 Rxe5+. The pinned piece cannot move without exposing something more valuable behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your rook from d8."
+  ]
+ },
+ {
+  "id": "tactics-08",
+  "pack": "tactics",
+  "title": "Free piece",
+  "fen": "1r3br1/1bq1pkpp/1p2nn2/3p2N1/p2P2P1/P2BP3/1PPN1P2/R2Q1KR1 b - - 1 19",
+  "goal": "win",
+  "n": 2,
+  "diff": 1,
+  "theme": "hanging",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Nxg5",
+   "Bb5",
+   "Ra8"
+  ],
+  "lesson": "Nxg5 wins about 3 pawns’ worth of material: Nxg5 Bb5 Ra8. A piece was left unprotected. Before every move, ask: what is attacked, and what is defended?",
+  "hints": [
+   "Before anything else: is any enemy piece left without protection?",
+   "Try moving your knight from e6."
+  ]
+ },
+ {
+  "id": "tactics-09",
+  "pack": "tactics",
+  "title": "Free piece",
+  "fen": "3k1br1/3q2pp/1p6/3bP3/P2Rp1R1/P1P1P3/2Q2P2/6K1 b - - 0 42",
+  "goal": "win",
+  "n": 2,
+  "diff": 1,
+  "theme": "hanging",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Qxg4+",
+   "Kf1",
+   "Qh3+"
+  ],
+  "lesson": "Qxg4+ wins about 5 pawns’ worth of material: Qxg4+ Kf1 Qh3+. A piece was left unprotected. Before every move, ask: what is attacked, and what is defended?",
+  "hints": [
+   "Before anything else: is any enemy piece left without protection?",
+   "Try moving your queen from d7."
+  ]
+ },
+ {
+  "id": "tactics-10",
+  "pack": "tactics",
+  "title": "Fork",
+  "fen": "3k2r1/3q2pp/1p1b4/3RP3/P3p3/2P1P3/5P2/3QK3 w - - 1 47",
+  "goal": "win",
+  "n": 2,
+  "diff": 2,
+  "theme": "fork",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Rxd6",
+   "Qxd6",
+   "Qxd6+"
+  ],
+  "lesson": "Rxd6 wins about 11 pawns’ worth of material: Rxd6 Qxd6 Qxd6+. One piece attacks two targets at once. The opponent can only save one of them.",
+  "hints": [
+   "One piece can attack two valuable targets at once. Look at knight and queen jumps.",
+   "Try moving your rook from d5."
+  ]
+ },
+ {
+  "id": "tactics-11",
+  "pack": "tactics",
+  "title": "Free piece",
+  "fen": "3k2r1/6pp/1p1q4/4P3/P3p3/2P1P3/5P2/3QK3 w - - 0 48",
+  "goal": "win",
+  "n": 2,
+  "diff": 1,
+  "theme": "hanging",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Qxd6+",
+   "Ke8",
+   "e6"
+  ],
+  "lesson": "Qxd6+ wins about 14 pawns’ worth of material: Qxd6+ Ke8 e6. A piece was left unprotected. Before every move, ask: what is attacked, and what is defended?",
+  "hints": [
+   "Before anything else: is any enemy piece left without protection?",
+   "Try moving your queen from d1."
+  ]
+ },
+ {
+  "id": "tactics-12",
+  "pack": "tactics",
+  "title": "Fork",
+  "fen": "2b2rk1/r1pnq1p1/p7/Np1P1p2/2B1p2p/2P4P/P1P1RPP1/3RQ2K w - - 2 27",
+  "goal": "win",
+  "n": 2,
+  "diff": 2,
+  "theme": "fork",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "d6+",
+   "bxc4",
+   "dxe7"
+  ],
+  "lesson": "d6+ wins about 6 pawns’ worth of material: d6+ bxc4 dxe7. One piece attacks two targets at once. The opponent can only save one of them.",
+  "hints": [
+   "One piece can attack two valuable targets at once. Look at knight and queen jumps.",
+   "Try moving your pawn from d5."
+  ]
+ },
+ {
+  "id": "tactics-13",
+  "pack": "tactics",
+  "title": "Fork",
+  "fen": "r1b1k2r/ppp2ppp/4q3/8/N2P4/2P2NP1/P2KP2P/3R1B1R b kq - 0 16",
+  "goal": "win",
+  "n": 2,
+  "diff": 2,
+  "theme": "fork",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Qxa2+",
+   "Ke1",
+   "Qxa4"
+  ],
+  "lesson": "Qxa2+ wins about 4 pawns’ worth of material: Qxa2+ Ke1 Qxa4. One piece attacks two targets at once. The opponent can only save one of them.",
+  "hints": [
+   "One piece can attack two valuable targets at once. Look at knight and queen jumps.",
+   "Try moving your queen from e6."
+  ]
+ },
+ {
+  "id": "tactics-14",
+  "pack": "tactics",
+  "title": "Skewer",
+  "fen": "r4rk1/p4ppp/1n1p4/N2P4/1p3P1q/7P/PbPQ2P1/1R1KR3 b - - 0 20",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "skewer",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Bc3",
+   "Qe2",
+   "Bxe1"
+  ],
+  "lesson": "Bc3 wins about 4 pawns’ worth of material: Bc3 Qe2 Bxe1. The valuable piece in front has to move, and then you capture the piece behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your bishop from b2."
+  ]
+ },
+ {
+  "id": "tactics-15",
+  "pack": "tactics",
+  "title": "Free piece",
+  "fen": "rn5k/pqp1brpp/1p3n2/8/2QPP3/6P1/PP1N1P1P/R1B1K2R w KQ - 0 16",
+  "goal": "win",
+  "n": 2,
+  "diff": 1,
+  "theme": "hanging",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Qxf7",
+   "Bb4",
+   "O-O"
+  ],
+  "lesson": "Qxf7 wins about 5 pawns’ worth of material: Qxf7 Bb4 O-O. A piece was left unprotected. Before every move, ask: what is attacked, and what is defended?",
+  "hints": [
+   "Before anything else: is any enemy piece left without protection?",
+   "Try moving your queen from c4."
+  ]
+ },
+ {
+  "id": "tactics-16",
+  "pack": "tactics",
+  "title": "Pin",
+  "fen": "1r2r3/4nk1p/8/2R5/7B/7P/5PP1/4R1K1 w - - 8 49",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "pin",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Rc7",
+   "Kg6",
+   "Bxe7"
+  ],
+  "lesson": "Rc7 wins about 4 pawns’ worth of material: Rc7 Kg6 Bxe7. The pinned piece cannot move without exposing something more valuable behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your rook from c5."
+  ]
+ },
+ {
+  "id": "tactics-17",
+  "pack": "tactics",
+  "title": "Pin",
+  "fen": "8/1r2kpqp/p1p1p3/2r3p1/P4PQ1/4P2P/6P1/2BR2K1 w - - 1 36",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "pin",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Ba3",
+   "Ke8",
+   "Bxc5"
+  ],
+  "lesson": "Ba3 wins about 5 pawns’ worth of material: Ba3 Ke8 Bxc5. The pinned piece cannot move without exposing something more valuable behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your bishop from c1."
+  ]
+ },
+ {
+  "id": "tactics-18",
+  "pack": "tactics",
+  "title": "Skewer",
+  "fen": "r1b1k2r/pp3pbp/2p1p3/q3P1p1/3QP3/2N5/P3BPPP/1R3RK1 b kq - 3 16",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "skewer",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Bxe5",
+   "Rb5",
+   "Bxd4"
+  ],
+  "lesson": "Bxe5 wins about 3 pawns’ worth of material: Bxe5 Rb5 Bxd4. The valuable piece in front has to move, and then you capture the piece behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your bishop from g7."
+  ]
+ },
+ {
+  "id": "tactics-19",
+  "pack": "tactics",
+  "title": "Combination",
+  "fen": "3r4/1p3ppk/p2BP2p/5P2/4B1bP/P3K3/1P6/8 w - - 1 54",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "combination",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "exf7",
+   "Bxf5",
+   "Bxf5+"
+  ],
+  "lesson": "exf7 wins about 7 pawns’ worth of material: exf7 Bxf5 Bxf5+. A short sequence of forcing moves (checks, captures and threats) wins material.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your pawn from e6."
+  ]
+ },
+ {
+  "id": "tactics-20",
+  "pack": "tactics",
+  "title": "Fork",
+  "fen": "r2q1b1r/pppk1p1p/5p2/3p2B1/1n1P2b1/2N2N2/PP2QPPP/R3KB1R w KQ - 2 11",
+  "goal": "win",
+  "n": 2,
+  "diff": 2,
+  "theme": "fork",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Ne5+",
+   "fxe5",
+   "Qxg4+"
+  ],
+  "lesson": "Ne5+ wins about 5 pawns’ worth of material: Ne5+ fxe5 Qxg4+. One piece attacks two targets at once. The opponent can only save one of them.",
+  "hints": [
+   "One piece can attack two valuable targets at once. Look at knight and queen jumps.",
+   "Try moving your knight from f3."
+  ]
+ },
+ {
+  "id": "tactics-21",
+  "pack": "tactics",
+  "title": "Fork",
+  "fen": "r2q1b1r/pppk3p/8/3pppB1/1n1P2Q1/2N5/PP3PPP/R3KB1R w KQ - 0 13",
+  "goal": "win",
+  "n": 2,
+  "diff": 2,
+  "theme": "fork",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Qxf5+",
+   "Kc6",
+   "Bb5+"
+  ],
+  "lesson": "Qxf5+ wins about 8 pawns’ worth of material: Qxf5+ Kc6 Bb5+. One piece attacks two targets at once. The opponent can only save one of them.",
+  "hints": [
+   "One piece can attack two valuable targets at once. Look at knight and queen jumps.",
+   "Try moving your queen from g4."
+  ]
+ },
+ {
+  "id": "tactics-22",
+  "pack": "tactics",
+  "title": "Pin",
+  "fen": "r1b1kb1r/ppq2pp1/4p3/3pP2p/2p1B3/4QP1N/PPP3PP/R1B2RK1 b kq - 0 13",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "pin",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Bc5",
+   "Ng5",
+   "Bxe3+"
+  ],
+  "lesson": "Bc5 wins about 7 pawns’ worth of material: Bc5 Ng5 Bxe3+. The pinned piece cannot move without exposing something more valuable behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your bishop from f8."
+  ]
+ },
+ {
+  "id": "tactics-23",
+  "pack": "tactics",
+  "title": "Combination",
+  "fen": "8/5pp1/2p1k1n1/4r1R1/8/P4P2/6PP/4RK2 w - - 0 49",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "combination",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Rgxe5+",
+   "Nxe5",
+   "f4"
+  ],
+  "lesson": "Rgxe5+ wins about 3 pawns’ worth of material: Rgxe5+ Nxe5 f4. A short sequence of forcing moves (checks, captures and threats) wins material.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your rook from g5."
+  ]
+ },
+ {
+  "id": "tactics-24",
+  "pack": "tactics",
+  "title": "Fork",
+  "fen": "r1n4b/ppp2k1p/6p1/2P5/6P1/2N5/PP4PP/2KRR3 w - - 1 24",
+  "goal": "win",
+  "n": 2,
+  "diff": 2,
+  "theme": "fork",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Rd7+",
+   "Kf8",
+   "Nd5"
+  ],
+  "lesson": "Rd7+ wins about 4 pawns’ worth of material: Rd7+ Kf8 Nd5. One piece attacks two targets at once. The opponent can only save one of them.",
+  "hints": [
+   "One piece can attack two valuable targets at once. Look at knight and queen jumps.",
+   "Try moving your rook from d1."
+  ]
+ },
+ {
+  "id": "tactics-25",
+  "pack": "tactics",
+  "title": "Fork",
+  "fen": "2br2kr/p2n1p2/1b5p/4q1p1/3N2PP/P2QB3/1P3PB1/1R4KR w - - 3 30",
+  "goal": "win",
+  "n": 2,
+  "diff": 2,
+  "theme": "fork",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Nc6",
+   "Qc7",
+   "Bxb6"
+  ],
+  "lesson": "Nc6 wins about 3 pawns’ worth of material: Nc6 Qc7 Bxb6. One piece attacks two targets at once. The opponent can only save one of them.",
+  "hints": [
+   "One piece can attack two valuable targets at once. Look at knight and queen jumps.",
+   "Try moving your knight from d4."
+  ]
+ },
+ {
+  "id": "tactics-26",
+  "pack": "tactics",
+  "title": "Pin",
+  "fen": "7r/pp1k3p/5p2/8/3bP3/P7/1PP1KPPP/R7 w - - 0 23",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "pin",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Rd1",
+   "Ke6",
+   "Rxd4"
+  ],
+  "lesson": "Rd1 wins about 4 pawns’ worth of material: Rd1 Ke6 Rxd4. The pinned piece cannot move without exposing something more valuable behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your rook from a1."
+  ]
+ },
+ {
+  "id": "tactics-27",
+  "pack": "tactics",
+  "title": "Pin",
+  "fen": "r1b3k1/pp5p/6p1/2P1p3/1qN1Nr2/3K4/P5PP/R4BR1 b - - 1 26",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "pin",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Bf5",
+   "Nd6",
+   "Bxe4+"
+  ],
+  "lesson": "Bf5 wins about 5 pawns’ worth of material: Bf5 Nd6 Bxe4+. The pinned piece cannot move without exposing something more valuable behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your bishop from c8."
+  ]
+ },
+ {
+  "id": "tactics-28",
+  "pack": "tactics",
+  "title": "Pin",
+  "fen": "2b1r1k1/r1p2ppp/2n5/7P/2Q2P1q/P1P1B3/2P5/2R2KN1 b - - 0 25",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "pin",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Ba6",
+   "Qxa6",
+   "Rxa6"
+  ],
+  "lesson": "Ba6 wins about 7 pawns’ worth of material: Ba6 Qxa6 Rxa6. The pinned piece cannot move without exposing something more valuable behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your bishop from c8."
+  ]
+ },
+ {
+  "id": "tactics-29",
+  "pack": "tactics",
+  "title": "Pin",
+  "fen": "1r2r1k1/p1p2p1p/4p1p1/6n1/3P4/1NP1K3/PP3PqP/R3Q2R b - - 1 21",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "pin",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Qe4+",
+   "Kd2",
+   "Nf3+"
+  ],
+  "lesson": "Qe4+ wins about 6 pawns’ worth of material: Qe4+ Kd2 Nf3+. The pinned piece cannot move without exposing something more valuable behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your queen from g2."
+  ]
+ },
+ {
+  "id": "tactics-30",
+  "pack": "tactics",
+  "title": "Discovered attack",
+  "fen": "r1b3k1/ppp4p/2nq2pb/1B1P1p2/2P1r3/5Q2/PB2NPPP/3RKR2 w - - 5 16",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "discovered",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "dxc6",
+   "Qxh2",
+   "Rd8+"
+  ],
+  "lesson": "dxc6 wins about 3 pawns’ worth of material: dxc6 Qxh2 Rd8+. Moving one piece uncovers an attack by another. The opponent faces two threats at once.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your pawn from d5."
+  ]
+ },
+ {
+  "id": "tactics-31",
+  "pack": "tactics",
+  "title": "Discovered attack",
+  "fen": "r3k3/1ppb1p2/p1n1pnrp/2P5/2P1P2R/3B1N2/PB3PP1/3RK3 w q - 0 16",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "discovered",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "e5",
+   "Ng8",
+   "Bxg6"
+  ],
+  "lesson": "e5 wins about 3 pawns’ worth of material: e5 Ng8 Bxg6. Moving one piece uncovers an attack by another. The opponent faces two threats at once.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your pawn from e4."
+  ]
+ },
+ {
+  "id": "tactics-32",
+  "pack": "tactics",
+  "title": "Skewer",
+  "fen": "5kr1/1p1q1pbp/p3p1p1/2rp4/5P1P/P1N1P3/2PQ2P1/1RB1R1K1 b - - 0 22",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "skewer",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Bxc3",
+   "Qe2",
+   "Bxe1"
+  ],
+  "lesson": "Bxc3 wins about 6 pawns’ worth of material: Bxc3 Qe2 Bxe1. The valuable piece in front has to move, and then you capture the piece behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your bishop from g7."
+  ]
+ },
+ {
+  "id": "tactics-33",
+  "pack": "tactics",
+  "title": "Discovered attack",
+  "fen": "1r2k1nr/1bpp1p1p/p7/1p2P3/2Pn4/5p2/PP1N3P/R2K1BNR b k - 3 19",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "discovered",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "f2",
+   "Nh3",
+   "Bxh1"
+  ],
+  "lesson": "f2 wins about 3 pawns’ worth of material: f2 Nh3 Bxh1. Moving one piece uncovers an attack by another. The opponent faces two threats at once.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your pawn from f3."
+  ]
+ },
+ {
+  "id": "tactics-34",
+  "pack": "tactics",
+  "title": "Skewer",
+  "fen": "r5r1/p2R1qk1/1p2p1np/1Q6/4P3/PBN4P/1P4P1/6K1 w - - 0 27",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "skewer",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Rxf7+",
+   "Kxf7",
+   "Qd7+"
+  ],
+  "lesson": "Rxf7+ wins about 8 pawns’ worth of material: Rxf7+ Kxf7 Qd7+. The valuable piece in front has to move, and then you capture the piece behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your rook from d7."
+  ]
+ },
+ {
+  "id": "tactics-35",
+  "pack": "tactics",
+  "title": "Discovered attack",
+  "fen": "2kr3r/p4ppp/1p1b4/2P5/8/PN6/1Pb1P1PP/3RKB1R b - - 0 25",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "discovered",
+  "prompt": "Black to move. Win material.",
+  "line": [
+   "Bg3+",
+   "hxg3",
+   "Rxd1+"
+  ],
+  "lesson": "Bg3+ wins about 6 pawns’ worth of material: Bg3+ hxg3 Rxd1+. Moving one piece uncovers an attack by another. The opponent faces two threats at once.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your bishop from d6."
+  ]
+ },
+ {
+  "id": "tactics-36",
+  "pack": "tactics",
+  "title": "Discovered attack",
+  "fen": "1r1r2k1/5pp1/pQ6/6P1/5P1p/3B4/q4P2/3R1K1R w - - 2 35",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "discovered",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Bh7+",
+   "Kh8",
+   "Rxd8+"
+  ],
+  "lesson": "Bh7+ wins about 4 pawns’ worth of material: Bh7+ Kh8 Rxd8+. Moving one piece uncovers an attack by another. The opponent faces two threats at once.",
+  "hints": [
+   "Look for forcing moves: checks, captures and threats.",
+   "Try moving your bishop from d3."
+  ]
+ },
+ {
+  "id": "tactics-37",
+  "pack": "tactics",
+  "title": "Skewer",
+  "fen": "rnb3kr/ppp2ppp/4p3/1B1pPq2/3P4/7N/PPP2PPP/R2Q1K1R w - - 4 11",
+  "goal": "win",
+  "n": 2,
+  "diff": 3,
+  "theme": "skewer",
+  "prompt": "White to move. Win material.",
+  "line": [
+   "Bd3",
+   "Nc6",
+   "Bxf5"
+  ],
+  "lesson": "Bd3 wins about 5 pawns’ worth of material: Bd3 Nc6 Bxf5. The valuable piece in front has to move, and then you capture the piece behind it.",
+  "hints": [
+   "Look at lines: bishops, rooks and queens along a file, rank or diagonal.",
+   "Try moving your bishop from b5."
+  ]
+ }
+]

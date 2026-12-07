@@ -1,4 +1,5 @@
 import { Platform, useWindowDimensions } from 'react-native';
+import { edge } from '../constants/theme';
 
 export type Layout = {
   width: number;
@@ -18,7 +19,7 @@ const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(ma
 export const WEB_HEADER_HEIGHT = 64;
 export const SIDE_PANEL_WIDTH = 340;
 
-export function useLayout(): Layout {
+export function useLayout(reserve = 0): Layout {
   const { width, height } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
   const shell = isWeb && width >= 700;
@@ -35,7 +36,7 @@ export function useLayout(): Layout {
   } else {
     // Phones (native and narrow web). Identical to the original sizing on normal phones; only
     // very short screens get a slightly smaller board so nothing is pushed off-screen.
-    boardSize = Math.min(width - 32, 400, Math.max(240, height - 370));
+    boardSize = Math.min(width - edge.boardGutter, 400, Math.max(height < 680 ? 205 : 240, height - 370 - reserve));
   }
 
   return { width, height, isWeb, shell, wide, boardSize: Math.floor(boardSize / 8) * 8, headerHeight };

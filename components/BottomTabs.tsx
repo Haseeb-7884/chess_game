@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { boardTheme } from '../constants/theme';
+import { boardTheme, edge } from '../constants/theme';
 import { Icon } from './Icon';
 import { Tap } from './Tap';
+import { makeStyles, useTheme } from '../lib/theme';
 
-export type TabKey = 'home' | 'play' | 'history' | 'profile';
+export type TabKey = 'home' | 'play' | 'learn' | 'history' | 'profile';
 
 type Props = {
   active: TabKey | null;
@@ -15,9 +16,10 @@ type Props = {
   signedIn: boolean;
 };
 
-const ICONS: Record<TabKey, 'home' | 'board' | 'history' | 'user'> = {
+const ICONS: Record<TabKey, 'home' | 'board' | 'book' | 'history' | 'user'> = {
   home: 'home',
   play: 'board',
+  learn: 'book',
   history: 'history',
   profile: 'user',
 };
@@ -27,13 +29,15 @@ const ICONS: Record<TabKey, 'home' | 'board' | 'history' | 'user'> = {
  * and replay (those screens own the whole display).
  */
 export function BottomTabs({ active, onSelect, playBadge = 0, signedIn }: Props) {
+  const styles = useStyles();
   const labels: Record<TabKey, string> = {
     home: 'Home',
     play: 'Play',
+    learn: 'Learn',
     history: 'History',
     profile: signedIn ? 'Profile' : 'Account',
   };
-  const order: TabKey[] = ['home', 'play', 'history', 'profile'];
+  const order: TabKey[] = ['home', 'play', 'learn', 'history', 'profile'];
 
   return (
     <View style={styles.bar} accessibilityRole="tablist">
@@ -62,11 +66,13 @@ function TabItem({
   onPress,
 }: {
   label: string;
-  icon: 'home' | 'board' | 'history' | 'user';
+  icon: 'home' | 'board' | 'book' | 'history' | 'user';
   active: boolean;
   badge: number;
   onPress: () => void;
 }) {
+  const colors = useTheme();
+  const styles = useStyles();
   const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
 
   useEffect(() => {
@@ -77,7 +83,7 @@ function TabItem({
     }).start();
   }, [active, progress]);
 
-  const color = active ? boardTheme.selected : 'rgba(240, 234, 214, 0.55)';
+  const color = active ? colors.accentText : colors.inkText(0.55);
 
   return (
     <Tap
@@ -108,18 +114,18 @@ function TabItem({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: '#0F0D24',
+    backgroundColor: colors.dl('#0F0D24', '#FFFFFF'),
     borderTopWidth: 1,
-    borderTopColor: boardTheme.surfaceBorder,
+    borderTopColor: colors.border,
     paddingTop: 6,
     paddingBottom: 4,
-    paddingHorizontal: 8,
+    paddingHorizontal: edge.tab,
   },
   item: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4, borderRadius: 14 },
-  itemHover: { backgroundColor: 'rgba(240, 234, 214, 0.05)' },
+  itemHover: { backgroundColor: colors.ink(0.05) },
   iconWrap: { width: 54, height: 30, alignItems: 'center', justifyContent: 'center' },
   pill: {
     position: 'absolute',
@@ -128,10 +134,10 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderRadius: 15,
-    backgroundColor: 'rgba(217, 164, 65, 0.16)',
+    backgroundColor: colors.gold(0.16),
   },
-  label: { color: 'rgba(240, 234, 214, 0.55)', fontSize: 11, fontWeight: '700' },
-  labelActive: { color: boardTheme.selected },
+  label: { color: colors.inkText(0.55), fontSize: 11, fontWeight: '700' },
+  labelActive: { color: colors.accentText },
   badge: {
     position: 'absolute',
     top: -2,
@@ -145,4 +151,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '800' },
-});
+}));

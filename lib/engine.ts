@@ -856,6 +856,88 @@ export async function chooseMoveAsync(
   return step.value;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Analysis (used by the coach and the puzzles): the score of EVERY legal move, not just the best one
+// ---------------------------------------------------------------------------------------------
+
+export type MoveScore = { move: EngineMove; score: number };
+export type AnalysisOptions = { maxDepth?: number; timeMs?: number; shouldAbort?: () => boolean };
+
+/** Scores at or beyond this magnitude mean "forced mate". */
+export const MATE_SCORE = MATE;
+/** Number of full moves until mate for a mating score (1 = mate on the very next move), else null. */
+export function mateIn(score: number): number | null {
+  if (score >= MATE - 200) return Math.floor((MATE - score + 1) / 2);
+  if (score <= -MATE + 200) return -Math.floor((MATE + score + 1) / 2);
+  return null;
+}
+
+function* analyseGen(input: EngineInput, opts: AnalysisOptions): Generator<void, MoveScore[], void> {
+  const pos = buildPosition(input);
+  const root = legalRootMoves(pos);
+  if (root.length === 0) return [];
+  const ctx = newCtx(opts.timeMs ?? 600);
+  const me = pos.side;
+  const maxDepth = opts.maxDepth ?? 4;
+
+  const scoresBuf = new Int32Array(256);
+  const ordered = Int32Array.from(root);
+  scoreMoves(pos, ctx, ordered, scoresBuf, ordered.length, 0);
+  let candidates = Array.from({ length: ordered.length }, (_, i) => ({ m: ordered[i], s: scoresBuf[i] }))
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.m);
+
+  let completed: Array<{ m: number; s: number }> | null = null;
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    const results: Array<{ m: number; s: number }> = [];
+    for (const m of candidates) {
+      pos.make(m);
+      let score: number;
+      if (pos.isAttacked(pos.kingSq[me], me ^ 1)) {
+        pos.unmake();
+        continue;
+      }
+      if (pos.half >= 100 || pos.isRepetition()) score = 0;
+      else score = -search(pos, depth - 1, -INF, INF, 1, ctx, true);
+      pos.unmake();
+      if (ctx.aborted) break;
+      results.push({ m, s: score });
+      yield;
+    }
+    if (ctx.aborted || results.length < candidates.length) break;
+    results.sort((a, b) => b.s - a.s);
+    completed = results;
+    candidates = results.map((r) => r.m);
+    if (results[0].s >= MATE - 100 && depth >= 2) break; // a forced mate is already proven
+  }
+  const final = completed ?? candidates.map((m) => ({ m, s: 0 }));
+  return final.map((r) => ({ move: toEngineMove(r.m), score: r.s }));
+}
+
+/** Synchronous analysis (tests / offline tools). Best move first. */
+export function analyseMoves(input: EngineInput, opts: AnalysisOptions = {}): MoveScore[] {
+  const gen = analyseGen(input, opts);
+  let step = gen.next();
+  while (!step.done) step = gen.next();
+  return step.value;
+}
+
+/** Cooperative analysis for the app (keeps the UI smooth). Resolves to [] when aborted. */
+export async function analyseMovesAsync(input: EngineInput, opts: AnalysisOptions = {}): Promise<MoveScore[]> {
+  const gen = analyseGen(input, opts);
+  let sliceStart = Date.now();
+  let step = gen.next();
+  while (!step.done) {
+    if (opts.shouldAbort?.()) return [];
+    if (Date.now() - sliceStart > 10) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      sliceStart = Date.now();
+    }
+    step = gen.next();
+  }
+  return step.value;
+}
+
 // ---- test hooks (used by the offline verification script; not used by the app) ----
 
 export function perft(fen: string, depth: number): number {

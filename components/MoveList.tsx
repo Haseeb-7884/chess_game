@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { boardTheme } from '../constants/theme';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { toPairs, type ParsedMove } from '../lib/moves';
+import { makeStyles } from '../lib/theme';
 
 type Props = {
   moves: ParsedMove[];
@@ -13,7 +13,8 @@ type Props = {
 };
 
 export function MoveList({ moves, variant, activePly, onSelectPly }: Props) {
-  const scrollRef = useRef<ScrollView>(null);
+  const styles = useStyles();
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const live = activePly === undefined || activePly === null;
   const shownPly = live ? moves.length : activePly;
 
@@ -29,6 +30,7 @@ export function MoveList({ moves, variant, activePly, onSelectPly }: Props) {
     return (
       <View style={styles.stripWrap}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           ref={scrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -55,7 +57,7 @@ export function MoveList({ moves, variant, activePly, onSelectPly }: Props) {
   }
 
   return (
-    <ScrollView ref={scrollRef} style={styles.panel} contentContainerStyle={styles.panelContent}>
+    <ScrollView keyboardShouldPersistTaps="handled" ref={scrollRef} style={styles.panel} contentContainerStyle={styles.panelContent}>
       {moves.length === 0 ? (
         <Text style={styles.placeholder}>No moves yet — White to play.</Text>
       ) : (
@@ -92,6 +94,7 @@ function Cell({
   onSelectPly?: (ply: number) => void;
   wide?: boolean;
 }) {
+  const styles = useStyles();
   const active = ply === shownPly;
   return (
     <Pressable
@@ -104,20 +107,20 @@ function Cell({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   stripWrap: { width: '100%', height: 30, justifyContent: 'center', marginBottom: 4 },
   stripContent: { alignItems: 'center', gap: 10, paddingHorizontal: 2 },
   stripPair: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  number: { color: boardTheme.light, opacity: 0.4, fontSize: 12, fontWeight: '600' },
-  placeholder: { color: boardTheme.light, opacity: 0.4, fontSize: 12 },
+  number: { color: colors.inkText(0.4), fontSize: 12, fontWeight: '600' },
+  placeholder: { color: colors.inkText(0.4), fontSize: 12 },
   cell: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6 },
   cellWide: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, alignSelf: 'stretch' },
-  cellActive: { backgroundColor: boardTheme.selected },
-  san: { color: boardTheme.light, fontSize: 13, fontWeight: '700' },
-  sanActive: { color: boardTheme.dark },
+  cellActive: { backgroundColor: colors.accent },
+  san: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  sanActive: { color: colors.onAccent },
   panel: { flex: 1, minHeight: 120 },
   panelContent: { paddingVertical: 4 },
   panelRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 1 },
   panelNumber: { width: 34, textAlign: 'right', paddingRight: 8 },
   panelCell: { flex: 1 },
-});
+}));

@@ -1,0 +1,19 @@
+{
+  "name": "Chessverse",
+  "short_name": "Chessverse",
+  "description": "A game of tricks and tactics. Play friends online, find a quick match, take on Zeno, solve puzzles and learn openings.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14122B",
+  "theme_color": "#14122B",
+  "lang": "en",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

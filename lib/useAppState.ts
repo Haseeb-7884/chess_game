@@ -7,7 +7,7 @@ import { AppState, type AppStateStatus } from 'react-native';
  * in another app, on a call screen, or the phone is locked. (On the web: tab visible / hidden.)
  */
 export function useAppState(): AppStateStatus {
-  const [state, setState] = useState<AppStateStatus>(AppState.currentState);
+  const [state, setState] = useState<AppStateStatus>((AppState.currentState ?? 'active') as AppStateStatus);
   useEffect(() => {
     const sub = AppState.addEventListener('change', setState);
     return () => sub.remove();
@@ -35,7 +35,7 @@ export function useAppLifecycle(onResume: () => void, onLeave?: () => void): voi
   leaveRef.current = onLeave;
 
   useEffect(() => {
-    let previous: AppStateStatus = AppState.currentState;
+    let previous: AppStateStatus = (AppState.currentState ?? 'active') as AppStateStatus;
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active' && previous !== 'active') resumeRef.current();
       if (next === 'background' && previous !== 'background') leaveRef.current?.();

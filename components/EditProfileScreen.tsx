@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { boardTheme } from '../constants/theme';
+import { ActivityIndicator, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { boardTheme, edge } from '../constants/theme';
 import { BOARD_STYLES, setBoardStyle, useBoardStyle } from '../lib/boardStyle';
 import { COUNTRIES, countryName, flagEmoji } from '../lib/countries';
 import { AVATAR_COLORS, USERNAME_RULE, updateProfile, validateUsername, type Profile } from '../lib/profile';
 import { Icon } from './Icon';
 import { Tap } from './Tap';
+import { makeStyles, useTheme } from '../lib/theme';
 
 type Props = {
   profile: Profile | null;
@@ -14,9 +15,12 @@ type Props = {
   onBack: () => void;
   onSaved: (profile: Profile) => void;
   onChangePassword: () => void;
+  onDeleteAccount?: () => void;
 };
 
-export function EditProfileScreen({ profile, email, online, onBack, onSaved, onChangePassword }: Props) {
+export function EditProfileScreen({ profile, email, online, onBack, onSaved, onChangePassword, onDeleteAccount }: Props) {
+  const colors = useTheme();
+  const styles = useStyles();
   const [username, setUsername] = useState(profile?.username ?? '');
   const [country, setCountry] = useState<string | null>(profile?.country ?? null);
   const [avatarColor, setAvatarColor] = useState<string>(profile?.avatar_color ?? AVATAR_COLORS[0]);
@@ -75,9 +79,9 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={onBack} hitSlop={12} style={styles.backButton}>
+        <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
           <Icon name="chevronLeft" size={18} />
-        </Pressable>
+        </Tap>
         <Text style={styles.title}>Edit profile</Text>
       </View>
 
@@ -95,7 +99,7 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
               style={[styles.swatch, { backgroundColor: color }, avatarColor === color && styles.swatchActive]}
               accessibilityLabel={`Avatar colour ${color}`}
             >
-              {avatarColor === color && <Icon name="crown" size={14} color={boardTheme.dark} filled />}
+              {avatarColor === color && <Icon name="crown" size={14} color={colors.onAccent} filled />}
             </Tap>
           ))}
         </View>
@@ -112,7 +116,7 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
           autoCorrect={false}
           maxLength={20}
           placeholder="Username"
-          placeholderTextColor="rgba(240,234,214,0.4)"
+          placeholderTextColor={colors.inkText(0.4)}
         />
         <Text style={styles.hint}>{USERNAME_RULE}</Text>
 
@@ -157,11 +161,18 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
           <Icon name="chevronRight" size={16} />
         </Tap>
 
+        {onDeleteAccount && (
+          <Tap style={[styles.pickRow, { marginTop: 12 }]} hoverStyle={styles.rowHover} onPress={onDeleteAccount} accessibilityRole="button" testID="edit-delete-account">
+            <Text style={styles.deleteText}>Delete account</Text>
+            <Icon name="chevronRight" size={16} />
+          </Tap>
+        )}
+
         {error && <Text style={styles.error}>{error}</Text>}
         {saved && !error && <Text style={styles.success}>Saved.</Text>}
 
         <Tap style={[styles.saveButton, !changed && styles.saveDisabled]} disabled={!changed || saving} onPress={save}>
-          {saving ? <ActivityIndicator color={boardTheme.dark} /> : <Text style={styles.saveText}>Save changes</Text>}
+          {saving ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.saveText}>Save changes</Text>}
         </Tap>
       </ScrollView>
 
@@ -170,16 +181,16 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Choose your country</Text>
-              <Pressable onPress={() => setPickerOpen(false)} hitSlop={10}>
+              <Tap onPress={() => setPickerOpen(false)} hitSlop={10}>
                 <Icon name="close" size={18} />
-              </Pressable>
+              </Tap>
             </View>
             <TextInput
               style={styles.input}
               value={query}
               onChangeText={setQuery}
               placeholder="Search"
-              placeholderTextColor="rgba(240,234,214,0.4)"
+              placeholderTextColor={colors.inkText(0.4)}
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -188,7 +199,7 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
               keyExtractor={(c) => c.code}
               keyboardShouldPersistTaps="handled"
               ListHeaderComponent={
-                <Pressable
+                <Tap
                   style={styles.countryRow}
                   onPress={() => {
                     setCountry(null);
@@ -197,10 +208,10 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
                   }}
                 >
                   <Text style={styles.countryName}>Not set</Text>
-                </Pressable>
+                </Tap>
               }
               renderItem={({ item }) => (
-                <Pressable
+                <Tap
                   style={[styles.countryRow, country === item.code && styles.countryRowActive]}
                   onPress={() => {
                     setCountry(item.code);
@@ -211,7 +222,7 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
                 >
                   <Text style={styles.flag}>{flagEmoji(item.code)}</Text>
                   <Text style={styles.countryName}>{item.name}</Text>
-                </Pressable>
+                </Tap>
               )}
             />
           </View>
@@ -221,18 +232,18 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8 },
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  container: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: edge.screen, paddingTop: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
   backButton: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: boardTheme.light, fontSize: 21, fontWeight: '800' },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
   scroll: { paddingBottom: 32 },
   avatar: {
     width: 84,
@@ -243,10 +254,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginVertical: 8,
   },
-  avatarText: { color: boardTheme.dark, fontWeight: '800', fontSize: 30 },
+  avatarText: { color: colors.onAccent, fontWeight: '800', fontSize: 30 },
   label: {
-    color: boardTheme.light,
-    opacity: 0.55,
+    color: colors.inkText(0.55),
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
@@ -256,32 +266,33 @@ const styles = StyleSheet.create({
   },
   swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   swatch: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
-  swatchActive: { borderColor: boardTheme.light },
+  swatchActive: { borderColor: colors.text },
   input: {
     width: '100%',
-    backgroundColor: 'rgba(240,234,214,0.08)',
+    backgroundColor: colors.dl(colors.ink(0.08), '#FFFFFF'),
     borderWidth: 1,
-    borderColor: 'rgba(240,234,214,0.18)',
+    borderColor: colors.ink(0.18),
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 13,
-    color: boardTheme.light,
+    color: colors.text,
     fontSize: 15,
   },
-  hint: { color: boardTheme.light, opacity: 0.45, fontSize: 12, marginTop: 6 },
+  hint: { color: colors.inkText(0.45), fontSize: 12, marginTop: 6 },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: boardTheme.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: boardTheme.surfaceBorder,
+    borderColor: colors.border,
     borderRadius: 14,
     paddingVertical: 15,
     paddingHorizontal: 16,
   },
-  rowHover: { backgroundColor: '#2A2550' },
-  pickText: { color: boardTheme.light, fontWeight: '700', fontSize: 15 },
+  rowHover: { backgroundColor: colors.surfaceAlt },
+  pickText: { color: colors.text, fontWeight: '700', fontSize: 15 },
+  deleteText: { color: colors.dl('#FF8A80', '#B91C1C'), fontWeight: '700', fontSize: 15 },
   themeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   themeCard: {
     alignItems: 'center',
@@ -290,40 +301,40 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 2,
     borderColor: 'transparent',
-    backgroundColor: 'rgba(240, 234, 214, 0.05)',
+    backgroundColor: colors.ink(0.05),
   },
-  themeCardActive: { borderColor: boardTheme.selected },
+  themeCardActive: { borderColor: colors.accent },
   themeBoard: { width: 44, height: 44, flexDirection: 'row', flexWrap: 'wrap', borderRadius: 6, overflow: 'hidden' },
   themeSq: { width: 22, height: 22 },
-  themeName: { color: boardTheme.light, fontSize: 11, fontWeight: '700' },
-  email: { color: boardTheme.light, opacity: 0.75, fontSize: 14 },
+  themeName: { color: colors.text, fontSize: 11, fontWeight: '700' },
+  email: { color: colors.inkText(0.75), fontSize: 14 },
   error: { color: boardTheme.legalCaptureRing, fontSize: 13, marginTop: 16 },
-  success: { color: '#7FB069', fontSize: 13, fontWeight: '700', marginTop: 16 },
+  success: { color: colors.dl('#7FB069', '#15803D'), fontSize: 13, fontWeight: '700', marginTop: 16 },
   saveButton: {
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 20,
   },
   saveDisabled: { opacity: 0.45 },
-  saveText: { color: boardTheme.dark, fontWeight: '800', fontSize: 16 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(10, 8, 24, 0.7)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  saveText: { color: colors.onAccent, fontWeight: '800', fontSize: 16 },
+  modalBackdrop: { flex: 1, backgroundColor: colors.scrim, alignItems: 'center', justifyContent: 'center', padding: 20 },
   modalCard: {
     width: '100%',
     maxWidth: 440,
     maxHeight: '80%',
-    backgroundColor: boardTheme.background,
+    backgroundColor: colors.bg,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: boardTheme.surfaceBorder,
+    borderColor: colors.border,
     padding: 16,
     gap: 10,
   },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  modalTitle: { color: boardTheme.light, fontSize: 17, fontWeight: '800' },
+  modalTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
   countryRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10 },
-  countryRowActive: { backgroundColor: 'rgba(217, 164, 65, 0.18)' },
+  countryRowActive: { backgroundColor: colors.gold(0.18) },
   flag: { fontSize: 20 },
-  countryName: { color: boardTheme.light, fontSize: 15, fontWeight: '600' },
-});
+  countryName: { color: colors.text, fontSize: 15, fontWeight: '600' },
+}));

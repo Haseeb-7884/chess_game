@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
-import { boardTheme } from '../constants/theme';
 import { BOARD_SIZE, FILES, RANKS } from '../constants/board';
 import { ChessSquare } from './ChessSquare';
 import { PieceGlyph } from './PieceGlyph';
 import { useBoardStyle } from '../lib/boardStyle';
+import { makeStyles } from '../lib/theme';
 
 type DragState = { square: Square; type: PieceSymbol; color: Color } | null;
 
@@ -45,6 +45,8 @@ type Props = {
   showCoordinates?: boolean;
   /** Overrides the last-move highlight (replay). */
   highlightMove?: { from: string; to: string } | null;
+  /** Squares to light up green (a hint from the coach). */
+  hint?: string[] | null;
   /** Bump to force the board to reload the controlled position (e.g. after a move was rejected). */
   resetKey?: number;
 };
@@ -91,7 +93,7 @@ function lastMoveOf(chess: Chess): { from: Square; to: Square } | null {
   return last ? { from: last.from as Square, to: last.to as Square } : null;
 }
 
-export function ChessBoard({
+function ChessBoardView({
   onMoveCountChange,
   fen: controlledFen,
   pgn: controlledPgn,
@@ -103,8 +105,10 @@ export function ChessBoard({
   showStatus = true,
   showCoordinates = true,
   highlightMove,
+  hint,
   resetKey = 0,
 }: Props) {
+  const styles = useStyles();
   const boardStyle = useBoardStyle();
   const [chess] = useState(() => {
     const c = new Chess();
@@ -123,6 +127,10 @@ export function ChessBoard({
   const [dragging, setDragging] = useState<DragState>(null);
   const [promo, setPromo] = useState<{ from: Square; to: Square; color: Color } | null>(null);
   const lastResetKey = useRef(resetKey);
+  // The parent hands in fresh function objects on every render. The board is memoised (see below), so it must always
+  // call the LATEST ones: keep them in a ref instead of closing over a stale render.
+  const callbacks = useRef({ onMoveCountChange, onLocalMove });
+  callbacks.current = { onMoveCountChange, onLocalMove };
   const pan = useRef(new Animated.ValueXY()).current;
 
   const squareSize = size / 8;
@@ -193,8 +201,8 @@ export function ChessBoard({
       const newFen = chess.fen();
       setFen(newFen);
       setLastMove({ from: result.from as Square, to: result.to as Square });
-      onMoveCountChange?.(chess.history().length);
-      onLocalMove?.({
+      callbacks.current.onMoveCountChange?.(chess.history().length);
+      callbacks.current.onLocalMove?.({
         fen: newFen,
         pgn: chess.pgn(),
         san: result.san,
@@ -276,8 +284,15 @@ export function ChessBoard({
     setLastMove(null);
     setDragging(null);
     pan.setValue({ x: 0, y: 0 });
-    onMoveCountChange?.(0);
+    callbacks.current.onMoveCountChange?.(0);
   }
+
+  // Stable handlers for the squares (same function identity on every render), always forwarding to the latest closures.
+  const live = useRef({ press: handleSquarePress, dragStart: handleDragStart, dragRelease: handleDragRelease });
+  live.current = { press: handleSquarePress, dragStart: handleDragStart, dragRelease: handleDragRelease };
+  const onSquarePress = useCallback((sq: Square) => live.current.press(sq), []);
+  const onSquareDragStart = useCallback((sq: Square) => live.current.dragStart(sq), []);
+  const onSquareDragRelease = useCallback((sq: Square, tx: number, ty: number) => live.current.dragRelease(sq, tx, ty), []);
 
   const dragCol = dragging ? FILES.indexOf(dragging.square[0]) : 0;
   const dragRow = dragging ? RANKS.indexOf(dragging.square[1]) : 0;
@@ -305,11 +320,13 @@ export function ChessBoard({
                 key={square}
                 square={square}
                 size={squareSize}
-                piece={piece ? { type: piece.type, color: piece.color } : null}
+                pieceType={piece?.type}
+                pieceColor={piece?.color}
                 isDark={isDark}
                 lightColor={boardStyle.light}
                 darkColor={boardStyle.dark}
                 isSelected={selected === square}
+                isHint={!!hint && hint.includes(square)}
                 isLastMove={!!shownLastMove && (shownLastMove.from === square || shownLastMove.to === square)}
                 isCheck={checkSquare === square}
                 isLegalTarget={legalTargets.has(square)}
@@ -319,9 +336,9 @@ export function ChessBoard({
                 fileLabel={showCoordinates && displayRow === 7 ? FILES[colIndex] : undefined}
                 rankLabel={showCoordinates && displayCol === 0 ? RANKS[rowIndex] : undefined}
                 pan={pan}
-                onPress={handleSquarePress}
-                onDragStart={handleDragStart}
-                onDragRelease={handleDragRelease}
+                onPress={onSquarePress}
+                onDragStart={onSquareDragStart}
+                onDragRelease={onSquareDragRelease}
               />
             );
           })
@@ -375,40 +392,71 @@ export function ChessBoard({
   );
 }
 
+function sameMove(a: Props['highlightMove'], b: Props['highlightMove']): boolean {
+  if (a === b) return true;
+  return !!a && !!b && a.from === b.from && a.to === b.to;
+}
+function sameList(a: string[] | null | undefined, b: string[] | null | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((x, i) => x === b[i]);
+}
+
+/**
+ * Memoised on the board's DATA props only (position, orientation, size, flags, highlights). The game screen re-renders
+ * every second for the clocks and for chat / video changes; none of that should rebuild 64 squares and 32 pieces,
+ * because a busy JavaScript thread is what makes a tap feel late. Function props are read through a ref above.
+ */
+export const ChessBoard = memo(
+  ChessBoardView,
+  (a, b) =>
+    a.fen === b.fen &&
+    a.pgn === b.pgn &&
+    a.playableColor === b.playableColor &&
+    a.orientation === b.orientation &&
+    a.size === b.size &&
+    a.interactive === b.interactive &&
+    a.showStatus === b.showStatus &&
+    a.showCoordinates === b.showCoordinates &&
+    a.resetKey === b.resetKey &&
+    sameMove(a.highlightMove, b.highlightMove) &&
+    sameList(a.hint, b.hint),
+);
+
 const PROMO_NAMES = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' } as const;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   promoBackdrop: {
     position: 'absolute', left: 0, right: 0, top: 0, bottom: 0,
-    backgroundColor: 'rgba(10, 8, 24, 0.55)',
+    backgroundColor: colors.dl('rgba(10, 8, 24, 0.55)', 'rgba(20, 18, 43, 0.4)'),
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 60,
     elevation: 60,
   },
   promoCard: {
-    backgroundColor: boardTheme.surface,
+    backgroundColor: colors.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: boardTheme.surfaceBorder,
+    borderColor: colors.border,
     paddingVertical: 12,
     paddingHorizontal: 12,
     alignItems: 'center',
     gap: 8,
   },
-  promoTitle: { color: boardTheme.light, opacity: 0.7, fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
+  promoTitle: { color: colors.inkText(0.7), fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
   promoRow: { flexDirection: 'row', gap: 6 },
   promoChoice: {
     borderRadius: 12,
     padding: 2,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
   },
-  promoChoicePressed: { backgroundColor: 'rgba(217, 164, 65, 0.35)' },
+  promoChoicePressed: { backgroundColor: colors.gold(0.35) },
   wrapper: {
     alignItems: 'center',
   },
   status: {
-    color: boardTheme.light,
+    color: colors.text,
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 8,
@@ -431,11 +479,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 22,
     borderRadius: 8,
-    backgroundColor: boardTheme.dark,
+    backgroundColor: colors.dl('#3A3552', '#E3DFD3'),
   },
   newGameText: {
-    color: boardTheme.light,
+    color: colors.text,
     fontWeight: '700',
     fontSize: 14,
   },
-});
+}));

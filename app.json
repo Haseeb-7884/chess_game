@@ -11,14 +11,24 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#D9A441",
+        "backgroundColor": "#201C3D",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundImage": "./assets/android-icon-background.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.thadda.chessverse"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Chessverse",
+      "shortName": "Chessverse",
+      "lang": "en",
+      "description": "Chessverse is a game of tricks and tactics. Play friends online, find a quick match, take on Zeno, solve puzzles and learn openings, right in your browser.",
+      "themeColor": "#14122B",
+      "backgroundColor": "#14122B"
     },
     "extra": {
       "eas": {
@@ -31,11 +41,18 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Chessverse uses the camera to scan a friend’s invite QR code.",
-          "recordAudioAndroid": false
+          "cameraPermission": "Chessverse uses the camera to scan a friend’s invite QR code and, only when you turn it on during a game, to show your video to your opponent.",
+          "microphonePermission": "Chessverse uses the microphone only when you turn it on during a game, so your opponent can hear you.",
+          "recordAudioAndroid": true
         }
       ]
     ],
-    "scheme": "chessverse"
+    "scheme": "chessverse",
+    "backgroundColor": "#14122B",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#14122B"
+    }
   }
 }

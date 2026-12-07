@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { boardTheme } from '../constants/theme';
+import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 import type { ReplayTarget } from '../lib/history';
 import { START_FEN, buildExportPgn, parseMoves, resultToken } from '../lib/moves';
 import { ChessBoard } from './ChessBoard';
 import { GameFrame } from './GameFrame';
+import { HighlightShareButton } from './highlights/HighlightShare';
 import { Icon } from './Icon';
 import { PlayerBar } from './PlayerBar';
+import { Tap } from './Tap';
+import { makeStyles, useTheme } from '../lib/theme';
 
 type Props = {
   target: ReplayTarget;
@@ -15,6 +17,8 @@ type Props = {
 
 /** Step through a finished game move by move (online or vs computer). */
 export function ReplayScreen({ target, onBack }: Props) {
+  const colors = useTheme();
+  const styles = useStyles();
   const moves = useMemo(() => parseMoves(target.pgn), [target.pgn]);
   const [ply, setPly] = useState(moves.length);
   const [shared, setShared] = useState<string | null>(null);
@@ -72,17 +76,17 @@ export function ReplayScreen({ target, onBack }: Props) {
 
   const header = (
     <View style={styles.topRow}>
-      <Pressable onPress={onBack} hitSlop={12} style={styles.iconButton}>
+      <Tap onPress={onBack} hitSlop={12} style={styles.iconButton}>
         <Icon name="chevronLeft" size={18} />
-      </Pressable>
+      </Tap>
       <View style={styles.pill}>
         <Text style={styles.pillText} numberOfLines={1}>
           {target.summary}
         </Text>
       </View>
-      <Pressable onPress={handleShare} hitSlop={12} style={styles.iconButton}>
+      <Tap onPress={handleShare} hitSlop={12} style={styles.iconButton}>
         <Icon name="share" size={16} />
-      </Pressable>
+      </Tap>
     </View>
   );
 
@@ -100,10 +104,13 @@ export function ReplayScreen({ target, onBack }: Props) {
 
   const actions = (
     <View style={styles.actionRow}>
-      <Pressable style={styles.shareButton} onPress={handleShare}>
-        <Icon name="share" size={16} color={boardTheme.dark} />
-        <Text style={styles.shareText}>{Platform.OS === 'web' ? 'Copy PGN' : 'Share PGN'}</Text>
-      </Pressable>
+      <View style={styles.buttonsRow}>
+        <Tap style={styles.shareButton} onPress={handleShare}>
+          <Icon name="share" size={16} color={colors.onAccent} />
+          <Text style={styles.shareText}>{Platform.OS === 'web' ? 'Copy PGN' : 'Share PGN'}</Text>
+        </Tap>
+        <HighlightShareButton target={target} initialPly={ply} variant="solid" />
+      </View>
       {shared && <Text style={styles.sharedNote}>{shared}</Text>}
     </View>
   );
@@ -136,14 +143,15 @@ export function ReplayScreen({ target, onBack }: Props) {
 }
 
 function StepButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled: boolean }) {
+  const styles = useStyles();
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.step, disabled && styles.stepDisabled]} hitSlop={6}>
+    <Tap onPress={onPress} disabled={disabled} style={[styles.step, disabled && styles.stepDisabled]} hitSlop={6}>
       <Text style={styles.stepText}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   container: { flex: 1 },
   topRow: {
     flexDirection: 'row',
@@ -157,18 +165,18 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
   pill: {
     flexShrink: 1,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 7,
   },
-  pillText: { color: boardTheme.light, fontSize: 13, fontWeight: '700', opacity: 0.85 },
+  pillText: { color: colors.inkText(0.85), fontSize: 13, fontWeight: '700' },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -180,23 +188,24 @@ const styles = StyleSheet.create({
     width: 52,
     height: 46,
     borderRadius: 14,
-    backgroundColor: 'rgba(240, 234, 214, 0.1)',
+    backgroundColor: colors.ink(0.1),
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepDisabled: { opacity: 0.3 },
-  stepText: { color: boardTheme.light, fontSize: 24, fontWeight: '700', marginTop: -2 },
-  counter: { color: boardTheme.light, opacity: 0.7, fontSize: 13, fontWeight: '700', minWidth: 52, textAlign: 'center' },
+  stepText: { color: colors.text, fontSize: 24, fontWeight: '700', marginTop: -2 },
+  counter: { color: colors.inkText(0.7), fontSize: 13, fontWeight: '700', minWidth: 52, textAlign: 'center' },
   actionRow: { alignItems: 'center', gap: 6, marginTop: 10, paddingBottom: 8, width: '100%' },
+  buttonsRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   shareButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     borderRadius: 14,
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  shareText: { color: boardTheme.dark, fontWeight: '800', fontSize: 14 },
-  sharedNote: { color: boardTheme.light, opacity: 0.6, fontSize: 12 },
-});
+  shareText: { color: colors.onAccent, fontWeight: '800', fontSize: 14 },
+  sharedNote: { color: colors.inkText(0.6), fontSize: 12 },
+}));

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { boardTheme } from '../constants/theme';
 import { Icon } from './Icon';
 import { Tap } from './Tap';
+import { makeStyles, useTheme } from '../lib/theme';
 
 type Props = {
   title: string;
@@ -11,10 +11,12 @@ type Props = {
 
 /** "Pick up where you left off" card - used for an unfinished game vs the computer. */
 export function ResumeCard({ title, subtitle, onPress }: Props) {
+  const colors = useTheme();
+  const styles = useStyles();
   return (
     <Tap style={styles.card} hoverStyle={styles.cardHover} onPress={onPress}>
       <View style={styles.icon}>
-        <Icon name="play" color={boardTheme.dark} size={18} />
+        <Icon name="play" color={colors.onAccent} size={18} />
       </View>
       <View style={styles.text}>
         <Text style={styles.title}>{title}</Text>
@@ -27,28 +29,28 @@ export function ResumeCard({ title, subtitle, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   card: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: 'rgba(217, 164, 65, 0.12)',
+    backgroundColor: colors.gold(0.12),
     borderWidth: 1.5,
-    borderColor: 'rgba(217, 164, 65, 0.6)',
+    borderColor: colors.gold(0.6),
     borderRadius: 16,
     padding: 14,
   },
-  cardHover: { backgroundColor: 'rgba(217, 164, 65, 0.2)' },
+  cardHover: { backgroundColor: colors.gold(0.2) },
   icon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
   text: { flex: 1 },
-  title: { color: boardTheme.light, fontSize: 15, fontWeight: '800' },
-  subtitle: { color: boardTheme.light, opacity: 0.6, fontSize: 12, marginTop: 2 },
-});
+  title: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  subtitle: { color: colors.inkText(0.6), fontSize: 12, marginTop: 2 },
+}));

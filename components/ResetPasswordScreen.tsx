@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { boardTheme } from '../constants/theme';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { boardTheme, edge } from '../constants/theme';
 import { supabase } from '../lib/supabase';
 import { Icon } from './Icon';
+import { Tap } from './Tap';
+import { makeStyles, useTheme } from '../lib/theme';
 
 type Props = {
   /** 'recovery' = arrived from a reset-email link; 'settings' = changing it from Edit profile. */
@@ -13,6 +15,8 @@ type Props = {
 };
 
 export function ResetPasswordScreen({ mode, onBack, onDone, online }: Props) {
+  const colors = useTheme();
+  const styles = useStyles();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
@@ -48,9 +52,9 @@ export function ResetPasswordScreen({ mode, onBack, onDone, online }: Props) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         {onBack && (
-          <Pressable onPress={onBack} hitSlop={12} style={styles.backButton}>
+          <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
             <Icon name="chevronLeft" size={18} />
-          </Pressable>
+          </Tap>
         )}
         <Text style={styles.title}>{mode === 'recovery' ? 'Set a new password' : 'Change password'}</Text>
       </View>
@@ -60,7 +64,7 @@ export function ResetPasswordScreen({ mode, onBack, onDone, online }: Props) {
       <TextInput
         style={styles.input}
         placeholder="New password"
-        placeholderTextColor="rgba(240,234,214,0.4)"
+        placeholderTextColor={colors.inkText(0.4)}
         secureTextEntry
         autoCapitalize="none"
         value={password}
@@ -69,7 +73,7 @@ export function ResetPasswordScreen({ mode, onBack, onDone, online }: Props) {
       <TextInput
         style={styles.input}
         placeholder="Repeat new password"
-        placeholderTextColor="rgba(240,234,214,0.4)"
+        placeholderTextColor={colors.inkText(0.4)}
         secureTextEntry
         autoCapitalize="none"
         value={confirm}
@@ -77,45 +81,45 @@ export function ResetPasswordScreen({ mode, onBack, onDone, online }: Props) {
         onSubmitEditing={submit}
       />
       {error && <Text style={styles.error}>{error}</Text>}
-      <Pressable style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]} onPress={submit} disabled={loading}>
-        {loading ? <ActivityIndicator color={boardTheme.dark} /> : <Text style={styles.buttonText}>Update password</Text>}
-      </Pressable>
+      <Tap style={styles.button} onPress={submit} disabled={loading}>
+        {loading ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.buttonText}>Update password</Text>}
+      </Tap>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8 },
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  container: { flex: 1, width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: edge.screen, paddingTop: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
   backButton: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: boardTheme.light, fontSize: 21, fontWeight: '800' },
-  sub: { color: boardTheme.light, opacity: 0.6, fontSize: 13, marginBottom: 18, lineHeight: 19 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  sub: { color: colors.inkText(0.6), fontSize: 13, marginBottom: 18, lineHeight: 19 },
   input: {
     width: '100%',
-    backgroundColor: 'rgba(240,234,214,0.08)',
+    backgroundColor: colors.dl(colors.ink(0.08), '#FFFFFF'),
     borderWidth: 1,
-    borderColor: 'rgba(240,234,214,0.18)',
+    borderColor: colors.ink(0.18),
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 13,
-    color: boardTheme.light,
+    color: colors.text,
     fontSize: 15,
     marginBottom: 12,
   },
   error: { color: boardTheme.legalCaptureRing, fontSize: 13, marginBottom: 12 },
   button: {
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 4,
   },
-  buttonText: { color: boardTheme.dark, fontWeight: '800', fontSize: 16 },
-});
+  buttonText: { color: colors.onAccent, fontWeight: '800', fontSize: 16 },
+}));

@@ -1,0 +1,350 @@
+{
+  "meta": {
+    "appName": "Chessverse",
+    "developer": "the Chessverse team",
+    "supportEmail": "support@chessverse.app",
+    "minAge": 13,
+    "version": "2026-12-06",
+    "updated": "6 December 2026"
+  },
+  "docs": {
+    "privacy": {
+      "title": "Privacy Policy",
+      "intro": "{{APP}} is a chess app for Android and for your web browser, made by {{DEV}}. This policy explains what information the app uses, why, who it is shared with and what choices you have. If anything is unclear, write to {{EMAIL}}.",
+      "sections": [
+        {
+          "title": "The short version",
+          "list": [
+            "You can play Zeno, learn openings and solve puzzles without an account. That progress is stored on your own device.",
+            "We do not show ads, we do not sell your information, and the app contains no advertising or analytics tools.",
+            "Your camera and microphone are used only when you switch them on, and the picture and sound are never recorded by us.",
+            "You can delete your account and its data yourself, inside the app."
+          ]
+        },
+        {
+          "title": "Information you give us",
+          "body": ["When you create an account we ask for:"],
+          "list": [
+            "Your email address and a password. Your password is stored in scrambled (hashed) form by our sign-in provider; we cannot read it.",
+            "A username that other players can see.",
+            "Optional: your country and an avatar colour, which other players can also see.",
+            "A tick-box confirming that you are at least {{MINAGE}} years old and accept the Terms of Use. We keep that confirmation and the date and version with your account."
+          ]
+        },
+        {
+          "title": "Information created when you play online",
+          "list": [
+            "Your games: who played, the moves, time control, clocks, the result and the dates.",
+            "Invites and challenges you send or receive, including room codes.",
+            "Your rating, and whether you are currently connected to a game.",
+            "Reactions, quick phrases and typed chat messages. They travel live between the two players and are not saved. Typed chat is off unless both players turn it on."
+          ]
+        },
+        {
+          "title": "Camera and microphone",
+          "body": [
+            "The camera is used in two ways. To scan a friend’s invite QR code, the picture is read on your device and is not saved or sent anywhere. During an online game you can choose to show your video to your opponent; the microphone works the same way for voice.",
+            "Video and voice are sent live to your opponent through LiveKit, the real-time media service we use. We do not record or store them. You can switch your camera or microphone off at any time, mute your opponent’s sound, or block their video and voice from the game menu.",
+            "Android asks for permission the first time you use each one. You can withdraw it in your phone’s app settings, and the rest of the app keeps working."
+          ]
+        },
+        {
+          "title": "Reports and safety",
+          "body": [
+            "If you report a player, we receive your account ID, the reported player’s account ID, the game, the reason you chose and, if they sent any, up to 600 characters of their latest chat messages. A person reviews the report. We use it to apply the Community Rules, for example by warning or removing an account.",
+            "Reports are kept while they are needed to keep the app safe. They are deleted if either of the two accounts is deleted."
+          ]
+        },
+        {
+          "title": "Sharing highlight cards",
+          "body": [
+            "Highlight pictures are made on your device and handed to the app you choose (for example WhatsApp). They are not uploaded to us. We only count that a share happened: your account ID, where it was shared to, the kind of moment, the card size and the time."
+          ]
+        },
+        {
+          "title": "Information that stays on your device",
+          "body": [
+            "The app stores on your device: your theme and board style, your sign-in session, learning progress and discoveries, games against Zeno, and your chat and video preferences, including the players you muted or blocked. If Android backup is switched on for your phone, the phone may include this data in your backup. Clearing the app’s data or uninstalling removes it."
+          ]
+        },
+        {
+          "title": "Connection checks",
+          "body": [
+            "Even without an account, the app regularly contacts our server to find out whether you are online. Like any internet connection, this reveals your IP address and basic technical details of the request to the server, but nothing about you personally."
+          ]
+        },
+        {
+          "title": "Why we use your information",
+          "list": [
+            "To run your account and your games (needed to provide the app).",
+            "To keep players safe and apply the Community Rules, including reviewing reports (our legitimate interest in running a safe service).",
+            "To send you emails you ask for, such as a password reset or an address confirmation.",
+            "To use your camera and microphone, only with your permission.",
+            "To meet legal obligations."
+          ]
+        },
+        {
+          "title": "Who sees or receives your information",
+          "list": [
+            "Other players: your username, rating, country, avatar colour and the moves of games you play with them. If you switch them on, also your chat, video and voice during that game.",
+            "Supabase: our service provider for accounts, the database, live game updates and server functions.",
+            "LiveKit: our service provider that relays live video and voice between players.",
+            "Email delivery provider: sends the account emails mentioned above.",
+            "The company that hosts the web version of the app, if you use it in a browser.",
+            "Authorities, when the law requires it or to protect someone’s safety."
+          ],
+          "body": [
+            "These providers process information on our behalf and under our instructions. We do not sell your information and we do not share it with advertisers. Providers may handle information in countries other than yours."
+          ]
+        },
+        {
+          "title": "How long we keep it",
+          "body": [
+            "Account details and games are kept while your account exists. When you delete your account they are deleted, which includes the games you played (so they also disappear from your opponents’ history). Our providers may keep copies in backups or server logs for a short time under their own schedules."
+          ]
+        },
+        {
+          "title": "Your choices and rights",
+          "list": [
+            "Change your username, country and avatar colour in Profile > Edit profile.",
+            "Delete your account in Profile > About & legal > Delete account, or ask us by email (see the Delete account page).",
+            "Turn camera, microphone and typed chat off; mute or block other players; withdraw permissions in Android settings.",
+            "Use Zeno, lessons and puzzles without an account."
+          ],
+          "body": [
+            "Depending on where you live (for example in the European Economic Area or the United Kingdom) you may also have the right to access, correct, delete, restrict or move your information, to object to some uses, and to complain to your local data protection authority. Write to {{EMAIL}} and we will answer within 30 days."
+          ]
+        },
+        {
+          "title": "Children",
+          "body": [
+            "{{APP}} is not for children under {{MINAGE}}. We do not knowingly collect information from them. If you believe a child under {{MINAGE}} has an account, email {{EMAIL}} and we will delete it."
+          ]
+        },
+        {
+          "title": "Security",
+          "body": [
+            "Information travels over encrypted connections, and the database is set up so that players can only read and change what belongs to them. No online service is perfectly secure, so please use a strong password that you do not use elsewhere."
+          ]
+        },
+        {
+          "title": "Changes to this policy",
+          "body": [
+            "If we change this policy we will update the date at the top and, for important changes, tell you in the app."
+          ]
+        },
+        {
+          "title": "Contact",
+          "body": ["{{APP}} team. Email: {{EMAIL}}"]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of Use",
+      "intro": "These terms are the agreement between you and the {{APP}} team. By creating an account or using the app you accept them together with the Community Rules and the Privacy Policy.",
+      "sections": [
+        {
+          "title": "Who can use {{APP}}",
+          "body": [
+            "You must be at least {{MINAGE}} years old, or older if the minimum age for using online services in your country is higher. If you are not old enough, please do not create an account."
+          ]
+        },
+        {
+          "title": "Your account",
+          "list": [
+            "Give accurate details and keep your password to yourself. You are responsible for what happens under your account.",
+            "Choose a username that follows the Community Rules. We may change or remove a username that does not.",
+            "Do not make a new account to get around a suspension or ban."
+          ]
+        },
+        {
+          "title": "Using the app",
+          "body": [
+            "We give you a personal, non-exclusive, non-transferable right to use {{APP}} for playing and learning chess. You agree not to:"
+          ],
+          "list": [
+            "copy, resell or reverse-engineer the app, except where the law allows it;",
+            "attack, overload or try to break into our servers or other players’ devices;",
+            "use bots, scripts or modified apps to play, to find matches, or to gain an unfair advantage;",
+            "manipulate ratings, for example by agreeing results with another player."
+          ]
+        },
+        {
+          "title": "Content and behaviour",
+          "body": [
+            "Your username, chat messages, reactions, video and voice are “content”. You are responsible for your content and for how you treat others. The Community Rules list what is not allowed, including harassment, hate, threats, sexual content, nudity, anything that exploits or endangers children, illegal content, spam and impersonation.",
+            "You keep the rights to your content. You allow us to process and relay it as needed to run the app, to show it to your opponent, and to review it if it is reported."
+          ]
+        },
+        {
+          "title": "Fair play",
+          "body": [
+            "Play your own moves. Using a chess engine or another person’s help in games against other players is cheating, and may lead to a warning, a rating change or removal of the account."
+          ]
+        },
+        {
+          "title": "Reporting, blocking and moderation",
+          "body": [
+            "You can report a player from the chat menu and from the video and voice menu during a game, and block them from the same places. We review reports and may remove content, warn, restrict or end an account. Serious breaches, especially anything involving child safety, can lead to immediate removal and being reported to the authorities.",
+            "We cannot watch every game live, so please use the report button. If you think we made a mistake, write to {{EMAIL}} and we will look again."
+          ]
+        },
+        {
+          "title": "Camera and microphone",
+          "body": [
+            "If you switch on video or voice, make sure nothing inappropriate can be seen or heard, and that people who appear in your camera are happy to be seen. Do not record, screenshot or share another player’s video or voice without their permission."
+          ]
+        },
+        {
+          "title": "Ending your use",
+          "body": [
+            "You can stop using {{APP}} and delete your account at any time (Profile > About & legal > Delete account). We may suspend or end your account if you break these terms or the Community Rules, or if the law requires it."
+          ]
+        },
+        {
+          "title": "Availability and changes",
+          "body": [
+            "Online features need an internet connection. We may add, change or remove features, and the service can be interrupted. We try to keep your games safe but cannot promise they will never be lost."
+          ]
+        },
+        {
+          "title": "Third-party material",
+          "body": ["The app includes open-source software and artwork that belong to others. See Credits in About & legal."]
+        },
+        {
+          "title": "Disclaimers and liability",
+          "body": [
+            "{{APP}} is provided “as is”. To the extent the law allows, {{DEV}} is not responsible for indirect or consequential losses, or for what other players say or do. Nothing in these terms limits rights you have under law that cannot be limited, or liability that cannot be excluded."
+          ]
+        },
+        {
+          "title": "Changes to these terms",
+          "body": [
+            "We may update these terms. The date at the top shows the latest version. If you keep using the app after a change, you accept the new version. For important changes we will tell you in the app."
+          ]
+        },
+        {
+          "title": "Contact",
+          "body": ["{{APP}} team. Email: {{EMAIL}}"]
+        }
+      ]
+    },
+    "rules": {
+      "title": "Community Rules",
+      "intro": "{{APP}} is for everyone who loves chess. These rules keep games friendly and safe. They are part of the Terms of Use.",
+      "sections": [
+        {
+          "title": "Be a good opponent",
+          "list": [
+            "Be polite. Say “good game” and take losses gracefully.",
+            "Do not harass, bully, insult or threaten anyone.",
+            "Do not use hate speech or attack people for who they are, including their race, religion, gender, sexuality, disability, nationality or age.",
+            "Do not spam or advertise.",
+            "Do not pretend to be someone else, and do not share anyone’s private information."
+          ]
+        },
+        {
+          "title": "Not allowed anywhere in the app",
+          "list": [
+            "Sexual content or nudity, in usernames, chat, video or voice.",
+            "Violence, gore, or content that encourages self-harm or dangerous acts.",
+            "Illegal activity or content.",
+            "Child sexual abuse and exploitation. We have zero tolerance: any content or behaviour that sexualises or endangers a child is banned, will be removed, and will be reported to the authorities."
+          ]
+        },
+        {
+          "title": "Fair play",
+          "list": [
+            "Play your own moves. No chess engines or outside help against other players.",
+            "Do not leave games on purpose to avoid losing, and do not agree results with a friend to change ratings.",
+            "Do not use cheats, bots or modified apps."
+          ]
+        },
+        {
+          "title": "Usernames and avatars",
+          "body": ["Usernames must not contain offensive words, hate, sexual references or someone else’s name. We may change a username that breaks this rule."]
+        },
+        {
+          "title": "Video and voice",
+          "body": ["Only switch them on if you are comfortable. Keep it clean and respectful. Never record or share another player’s video or voice without their permission."]
+        },
+        {
+          "title": "If someone breaks the rules",
+          "list": [
+            "Report them: open the chat (the menu button next to the chat title) or the video and voice menu in a game, then choose Report and give a reason.",
+            "Block them: in the chat menu choose Block to hide their messages, and in the video and voice menu choose Block to hide their video and voice. Blocks stay in place in future games.",
+            "Reports are reviewed by a person. You do not need to tell the other player."
+          ]
+        },
+        {
+          "title": "What we do",
+          "body": [
+            "Depending on how serious it is, we may warn, mute, restrict or permanently remove an account and its content. For serious or illegal behaviour we may contact the authorities. If you think we got it wrong, write to {{EMAIL}}."
+          ]
+        }
+      ]
+    },
+    "deletion": {
+      "title": "Delete your account",
+      "intro": "You can delete your {{APP}} account and the data attached to it at any time.",
+      "sections": [
+        {
+          "title": "In the app",
+          "body": ["Open Profile, then About & legal, then Delete account. Confirm with your username. Your account is deleted straight away and you are signed out."]
+        },
+        {
+          "title": "Without the app",
+          "body": [
+            "Send an email to {{EMAIL}} from the address you used to sign up, with the subject “Delete my {{APP}} account” and your username. We will delete the account and confirm by email, normally within 7 days and always within 30 days."
+          ]
+        },
+        {
+          "title": "What is deleted",
+          "list": [
+            "Your account: email address, password, username and sign-up confirmations.",
+            "Your profile: country, avatar colour and rating.",
+            "Games you played online, including the moves. They also disappear from your opponents’ history.",
+            "Challenges, reports you sent or that were sent about you, and sharing counts linked to your account.",
+            "Unfinished games end immediately."
+          ]
+        },
+        {
+          "title": "What stays",
+          "body": [
+            "Our providers may keep copies in backups or server logs for a short time under their own schedules. Information stored only on your phone (settings, progress, games against Zeno) stays there until you clear the app’s data or uninstall the app. Deleting an account cannot be undone."
+          ]
+        }
+      ]
+    },
+    "credits": {
+      "title": "Credits",
+      "intro": "{{APP}} is built with the work of many people. Thank you.",
+      "sections": [
+        {
+          "title": "Chess pieces",
+          "body": [
+            "The piece artwork is the “Cburnett” set by Colin M. L. Burnett, from Wikimedia Commons, used under the Creative Commons Attribution-ShareAlike 3.0 licence (CC BY-SA 3.0, creativecommons.org/licenses/by-sa/3.0). The set is also published under other free licences."
+          ]
+        },
+        {
+          "title": "Chess rules",
+          "body": ["Move legality and game-end detection use chess.js (BSD-2-Clause licence). Zeno, the puzzles, the lessons and the coaching texts were created for {{APP}}."]
+        },
+        {
+          "title": "Open-source software",
+          "list": [
+            "React, React Native, React Native Web and Expo (MIT)",
+            "Supabase JavaScript client (MIT)",
+            "LiveKit client SDKs (Apache-2.0) and the LiveKit React Native WebRTC module (MIT)",
+            "obscenity, the word filter for chat (MIT)",
+            "react-native-svg, react-native-qrcode-svg, react-native-view-shot, react-native-gesture-handler, react-native-safe-area-context and AsyncStorage (MIT)"
+          ]
+        },
+        {
+          "title": "Services",
+          "body": ["Accounts, database and live game updates run on Supabase. Live video and voice run on LiveKit."]
+        }
+      ]
+    }
+  }
+}

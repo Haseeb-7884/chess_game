@@ -1,7 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { boardTheme } from '../constants/theme';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { edge } from '../constants/theme';
 import { Icon } from './Icon';
+import { PieceGlyph } from './PieceGlyph';
 import { Tap } from './Tap';
+import { ENGINE_NAME } from '../lib/brand';
+import { makeStyles, useIconSide } from '../lib/theme';
 
 type Props = {
   /** Omit on a tab root (the tab bar / header is the navigation). */
@@ -25,18 +28,20 @@ export function GameModeSelectScreen({
   onlineHint,
   onSignInRequired,
 }: Props) {
+  const styles = useStyles();
+  const iconSide = useIconSide();
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         {onBack && (
-          <Pressable onPress={onBack} hitSlop={12} style={styles.backButton}>
+          <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
             <Icon name="chevronLeft" size={18} />
-          </Pressable>
+          </Tap>
         )}
         <Text style={styles.title}>Choose How to Play</Text>
       </View>
 
-      <View style={styles.list}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.flex} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         <Tap
           style={styles.card}
           hoverStyle={styles.cardHover}
@@ -44,7 +49,7 @@ export function GameModeSelectScreen({
           disabled={!onlineAvailable && !onSignInRequired}
         >
           <View style={styles.cardIcon}>
-            <Icon name="lightning" color={boardTheme.selected} size={22} />
+            <PieceGlyph flat type="q" color={iconSide} size={30} />
           </View>
           <View style={styles.cardText}>
             <Text style={styles.cardTitle}>Quick Match</Text>
@@ -62,7 +67,7 @@ export function GameModeSelectScreen({
           disabled={!onlineAvailable && !onSignInRequired}
         >
           <View style={styles.cardIcon}>
-            <Icon name="personAdd" color={boardTheme.selected} size={22} />
+            <PieceGlyph flat type="b" color={iconSide} size={30} />
           </View>
           <View style={styles.cardText}>
             <Text style={styles.cardTitle}>Challenge a Friend</Text>
@@ -75,71 +80,111 @@ export function GameModeSelectScreen({
 
         <Tap style={styles.card} hoverStyle={styles.cardHover} onPress={onPlayComputer}>
           <View style={styles.cardIcon}>
-            <Icon name="cpu" color={boardTheme.selected} size={22} />
+            <PieceGlyph flat type="n" color={iconSide} size={30} />
           </View>
           <View style={styles.cardText}>
             <View style={styles.cardTitleRow}>
-              <Text style={styles.cardTitle}>Play vs Computer</Text>
+              <Text style={styles.cardTitle}>Play with {ENGINE_NAME}</Text>
               <View style={styles.offlineBadge}>
                 <Text style={styles.offlineBadgeText}>Works offline</Text>
               </View>
             </View>
-            <Text style={styles.cardDesc}>Four difficulty levels, no account or internet needed</Text>
+            <Text style={styles.cardDesc}>Your coach: explains moves and spots mistakes. No account needed</Text>
           </View>
           <Icon name="chevronRight" size={18} />
         </Tap>
-      </View>
 
-      <View style={styles.spacer} />
-      <Text style={styles.footnote}>More modes coming soon · Ranked · Tournaments</Text>
+        <Text style={styles.sectionLabel}>COMING SOON</Text>
+
+        <View style={[styles.card, styles.soonCard]} accessibilityState={{ disabled: true }}>
+          <View style={[styles.cardIcon, styles.soonIcon]}>
+            <PieceGlyph flat type="r" color={iconSide} size={30} />
+          </View>
+          <View style={styles.cardText}>
+            <View style={styles.cardTitleRow}>
+              <Text style={styles.cardTitle}>Blitz Tournament</Text>
+              <View style={styles.soonBadge}>
+                <Text style={styles.soonBadgeText}>Coming soon</Text>
+              </View>
+            </View>
+            <Text style={styles.cardDesc}>Fast 3-minute arenas with a live leaderboard</Text>
+          </View>
+        </View>
+
+        <View style={[styles.card, styles.soonCard]} accessibilityState={{ disabled: true }}>
+          <View style={[styles.cardIcon, styles.soonIcon]}>
+            <PieceGlyph flat type="k" color={iconSide} size={30} />
+          </View>
+          <View style={styles.cardText}>
+            <View style={styles.cardTitleRow}>
+              <Text style={styles.cardTitle}>Chess Championship</Text>
+              <View style={styles.soonBadge}>
+                <Text style={styles.soonBadgeText}>Coming soon</Text>
+              </View>
+            </View>
+            <Text style={styles.cardDesc}>Climb the bracket and compete for the title</Text>
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 20, paddingTop: 8 },
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  container: { flex: 1, paddingHorizontal: edge.screen, paddingTop: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 24 },
   backButton: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: boardTheme.light, fontSize: 21, fontWeight: '800' },
-  list: { gap: 14 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  flex: { flex: 1 },
+  list: { gap: 12, paddingBottom: 16 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: boardTheme.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: boardTheme.surfaceBorder,
+    borderColor: colors.border,
     borderRadius: 16,
     padding: 16,
   },
-  cardHover: { backgroundColor: '#2A2550', borderColor: 'rgba(217, 164, 65, 0.45)' },
+  cardHover: { backgroundColor: colors.surfaceAlt, borderColor: colors.gold(0.45) },
   cardDisabled: { opacity: 0.55 },
   cardIcon: {
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(217, 164, 65, 0.12)',
+    backgroundColor: colors.gold(0.12),
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardText: { flex: 1 },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  cardTitle: { color: boardTheme.light, fontSize: 16, fontWeight: '700', marginBottom: 3 },
-  cardDesc: { color: boardTheme.light, opacity: 0.55, fontSize: 13, lineHeight: 18 },
+  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 3 },
+  sectionLabel: { color: colors.inkText(0.4), fontSize: 11, fontWeight: '800', letterSpacing: 2, marginTop: 8, marginBottom: -4 },
+  soonCard: { opacity: 0.62, borderStyle: 'dashed' },
+  soonIcon: { backgroundColor: colors.ink(0.06) },
+  soonBadge: {
+    backgroundColor: colors.gold(0.16),
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  soonBadgeText: { color: colors.accentText, fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  cardDesc: { color: colors.inkText(0.55), fontSize: 13, lineHeight: 18 },
   offlineBadge: {
     backgroundColor: 'rgba(74, 222, 128, 0.16)',
     borderRadius: 6,
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  offlineBadgeText: { color: '#4ADE80', fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  offlineBadgeText: { color: colors.successText, fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   spacer: { flex: 1 },
-  footnote: { color: boardTheme.light, opacity: 0.35, fontSize: 12, textAlign: 'center', marginBottom: 24 },
-});
+  footnote: { color: colors.inkText(0.35), fontSize: 12, textAlign: 'center', marginBottom: 24 },
+}));

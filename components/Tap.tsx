@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import { boardTheme } from '../constants/theme';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { useTheme } from '../lib/theme';
 
 type Props = Omit<PressableProps, 'style' | 'children'> & {
   style?: StyleProp<ViewStyle>;
@@ -12,6 +12,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 };
 
 const isWeb = Platform.OS === 'web';
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 // Show the focus ring only when the user is navigating with the keyboard (not after a mouse click or tap).
 let keyboardModality = false;
@@ -24,44 +25,104 @@ if (isWeb && typeof window !== 'undefined') {
   });
 }
 
-// Web-only styling the RN types don't know about (cursor, CSS transitions).
+// Web-only styling the RN types don't know about (cursor, CSS colour transitions).
 const webBase = isWeb
   ? ({
       cursor: 'pointer',
-      transitionProperty: 'background-color, border-color, opacity, transform',
+      transitionProperty: 'background-color, border-color, opacity',
       transitionDuration: '140ms',
     } as unknown as ViewStyle)
   : null;
 const webFocus = {
   outlineStyle: 'solid',
   outlineWidth: 2,
-  outlineColor: boardTheme.selected,
   outlineOffset: 2,
-} as unknown as ViewStyle;
+} as const;
 
 /**
- * The app's pressable: a press "squish" on touch screens, a hover highlight (with a smooth CSS
- * transition) and a visible keyboard-focus ring in the browser. Use it for any tappable surface so
- * everything feels alike.
+ * The app's pressable. Every button, card, link and tab uses it so everything feels alive and
+ * clickable: a springy press "squish" + a small fade on touch screens and in the browser, a hover
+ * highlight (with a smooth transition) and a visible keyboard-focus ring in the browser.
+ *
+ * On phones the press feedback is driven entirely by one native animated value, so touching a button causes NO React
+ * re-render at all (the old version re-rendered the button and everything inside it on touch-down and again on
+ * release, right when the thumb was waiting for the app to react).
  */
-export function Tap({ style, hoverStyle, pressScale = 0.97, disabled, children, ...rest }: Props) {
+export function Tap({
+  style,
+  hoverStyle,
+  pressScale = 0.96,
+  disabled,
+  children,
+  onPressIn,
+  onPressOut,
+  onHoverIn,
+  onHoverOut,
+  onFocus,
+  onBlur,
+  ...rest
+}: Props) {
+  const colors = useTheme();
+  // 0 = resting, 1 = finger down. Scale and (on phones) opacity are both interpolated from it.
+  const press = useRef(new Animated.Value(0)).current;
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [pressed, setPressed] = useState(false); // browser only (CSS opacity transition); never set on phones
+
+  const styleOpacity = (StyleSheet.flatten(style) as ViewStyle | undefined)?.opacity;
+  const baseOpacity = typeof styleOpacity === 'number' ? styleOpacity : 1;
+  const scale = useMemo(() => press.interpolate({ inputRange: [0, 1], outputRange: [1, pressScale] }), [press, pressScale]);
+  const fade = useMemo(
+    () => press.interpolate({ inputRange: [0, 1], outputRange: [baseOpacity, baseOpacity * 0.88], extrapolate: 'clamp' }),
+    [press, baseOpacity],
+  );
+
+  function springTo(value: number) {
+    Animated.spring(press, { toValue: value, speed: 42, bounciness: 7, useNativeDriver: !isWeb }).start();
+  }
+
   return (
-    <Pressable
+    <AnimatedPressable
       {...rest}
       disabled={disabled}
-      style={(state) => {
-        const s = state as typeof state & { hovered?: boolean; focused?: boolean };
-        return [
-          webBase,
-          style,
-          s.hovered && !disabled ? hoverStyle : null,
-          s.focused && isWeb && keyboardModality ? webFocus : null,
-          disabled ? { opacity: 0.45 } : null,
-          s.pressed && pressScale !== 1 && !disabled ? { transform: [{ scale: pressScale }] } : null,
-        ] as StyleProp<ViewStyle>;
+      onPressIn={(e) => {
+        if (!disabled) {
+          if (isWeb) setPressed(true);
+          springTo(1);
+        }
+        onPressIn?.(e);
       }}
+      onPressOut={(e) => {
+        if (isWeb) setPressed(false);
+        springTo(0);
+        onPressOut?.(e);
+      }}
+      onHoverIn={(e) => {
+        setHovered(true);
+        onHoverIn?.(e);
+      }}
+      onHoverOut={(e) => {
+        setHovered(false);
+        onHoverOut?.(e);
+      }}
+      onFocus={(e) => {
+        setFocused(true);
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setFocused(false);
+        onBlur?.(e);
+      }}
+      style={[
+        webBase,
+        style,
+        hovered && !disabled ? hoverStyle : null,
+        focused && isWeb && keyboardModality ? ({ ...webFocus, outlineColor: colors.accentText } as unknown as ViewStyle) : null,
+        disabled ? { opacity: 0.45 } : isWeb ? (pressed ? { opacity: 0.88 } : null) : { opacity: fade },
+        { transform: [{ scale }] },
+      ]}
     >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { boardTheme } from '../constants/theme';
 import { ChessBoard } from './ChessBoard';
 import { GameFrame } from './GameFrame';
@@ -23,6 +23,7 @@ import {
 } from '../lib/game';
 import { useBackGuard } from '../lib/backGuard';
 import { useKeepScreenAwake } from '../lib/keepAwake';
+import { useWebTitleAlert } from '../lib/webTitle';
 import { usePowerSaver } from '../lib/power';
 import { useAppActive, useAppLifecycle } from '../lib/useAppState';
 import { criticalThresholdMs, formatClock, lowThresholdMs, remainingMsFor } from '../lib/clock';
@@ -30,7 +31,11 @@ import { playLowTimeAlert, releaseLowTimeAlert } from '../lib/lowTimeAlert';
 import type { ReplayTarget } from '../lib/history';
 import { parseMoves } from '../lib/moves';
 import { fetchProfile, type Profile } from '../lib/profile';
-import { describeTimeControl } from '../lib/timeControls';
+import { describeGame } from '../lib/timeControls';
+import { Tap } from './Tap';
+import { useMatchChat } from './chat/useMatchChat';
+import { useMatchMedia } from './media/useMatchMedia';
+import { makeStyles, useTheme } from '../lib/theme';
 
 type Props = {
   onExit: () => void;
@@ -73,6 +78,8 @@ export function GameScreen({
   onReview,
   online = true,
 }: Props) {
+  const colors = useTheme();
+  const styles = useStyles();
   const isOnline = !!gameId && !!playerColor;
   const selfInitial = selfName.trim().charAt(0).toUpperCase() || 'Y';
 
@@ -105,6 +112,32 @@ export function GameScreen({
   const opponentSeenRef = useRef(false);
   const [opponentPresent, setOpponentPresent] = useState(true);
   const [opponentAway, setOpponentAway] = useState(false);
+
+  // Live camera / voice bubble (separate module: lib/media + components/media). It never reads or changes game state;
+  // it only gets told whether a real game is in progress, and hands back a header button and a panel to place.
+  const media = useMatchMedia({
+    gameId: isOnline ? gameId : undefined,
+    live: isOnline && game?.status === 'active' && !result,
+    online,
+    appActive,
+    powerSaver,
+    opponentId: opponent?.id ?? null,
+    opponentName: opponent?.username ?? 'Opponent',
+    opponentInitial: (opponent?.username ?? 'Opponent').trim().charAt(0).toUpperCase() || 'O',
+    opponentColor: opponent?.avatar_color,
+    selfInitial,
+    selfColor: selfAvatarColor,
+  });
+
+  // Reactions, quick phrases and (opt-in) typed chat (separate module: lib/chat + components/chat). Like the media
+  // module it never reads or changes game state; it hands back pieces to place on the screen.
+  const chat = useMatchChat({
+    gameId: isOnline ? gameId : undefined,
+    live: isOnline && game?.status === 'active' && !result,
+    opponentId: opponent?.id ?? null,
+    opponentName: opponent?.username ?? 'Opponent',
+    moveCount: moves.length,
+  });
 
   // --- Move delivery -------------------------------------------------------------------------
   // A move is applied on the board instantly, then sent to the server. If the connection drops
@@ -307,6 +340,9 @@ export function GameScreen({
 
   // Screen stays on during a live timed game (released when it ends or the app goes to the background).
   useKeepScreenAwake(isOnline && game?.status === 'active' && appActive);
+
+  // Browser tab title says "Your move" while this tab is in the background and it is my turn.
+  useWebTitleAlert('move', isOnline && game?.status === 'active' && !result && game.turn === playerColor ? '● Your move' : null);
 
   // Back arrow / Android back button: leaving a running game means resigning it, so ask first.
   function requestLeave(): boolean {
@@ -520,11 +556,12 @@ export function GameScreen({
     setBoardKey((key) => key + 1);
   }
 
-  function handleReview() {
-    if (!onReview || !game || !playerColor) return;
+  /** The finished online game as the replay / highlight screens need it (null when it cannot be built). */
+  function buildReplayTarget(): ReplayTarget | null {
+    if (!game || !playerColor || !game.pgn) return null;
     const me = selfName || 'You';
     const opp = opponent?.username ?? 'Opponent';
-    onReview({
+    return {
       pgn: game.pgn,
       whiteName: playerColor === 'w' ? me : opp,
       blackName: playerColor === 'b' ? me : opp,
@@ -533,7 +570,13 @@ export function GameScreen({
       myColor: playerColor,
       result: game.result,
       summary: `${result?.outcome === 'won' ? 'Won' : result?.outcome === 'lost' ? 'Lost' : 'Draw'} · ${result?.reason ?? ''}`,
-    });
+    };
+  }
+
+  function handleReview() {
+    const target = buildReplayTarget();
+    if (!onReview || !target) return;
+    onReview(target);
   }
 
   if (result) {
@@ -547,6 +590,7 @@ export function GameScreen({
         onExit={onExit}
         rematchLabel={isOnline ? 'Back to Home' : 'Rematch'}
         onReview={isOnline && onReview && game && game.pgn ? handleReview : undefined}
+        highlight={isOnline ? buildReplayTarget() : null}
       />
     );
   }
@@ -554,7 +598,7 @@ export function GameScreen({
   if (isOnline && !game) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={boardTheme.selected} size="large" />
+        <ActivityIndicator color={colors.accentText} size="large" />
       </View>
     );
   }
@@ -570,7 +614,7 @@ export function GameScreen({
   const lowMs = game ? lowThresholdMs(game) : 30000;
   const opponentClockLow = opponentClockMs !== null && opponentClockMs <= lowMs;
   const selfClockLow = selfClockMs !== null && selfClockMs <= lowMs;
-  const timeControlLabel = isOnline && game ? describeTimeControl(game.time_control_ms, game.increment_ms) : '10 min';
+  const timeControlLabel = isOnline && game ? describeGame(game) : '10 min';
 
   let statusNote: string | null = null;
   if (isOnline && game?.status === 'active') {
@@ -583,21 +627,37 @@ export function GameScreen({
     else if (opponentAway) statusNote = `${opponentName} stepped away — their clock is still running.`;
   }
 
+  const backButton = (
+    <Tap onPress={requestLeave} hitSlop={12} style={styles.iconButton}>
+      <Icon name="chevronLeft" size={18} />
+    </Tap>
+  );
+  const soundButton = isOnline ? (
+    <Tap onPress={() => setSoundOn((on) => !on)} hitSlop={12} style={styles.iconButton}>
+      <Icon name={soundOn ? 'volumeOn' : 'volumeOff'} size={18} />
+    </Tap>
+  ) : (
+    <View style={styles.iconButton} />
+  );
+
   const header = (
     <View style={styles.headerWrap}>
       <View style={styles.topRow}>
-        <Pressable onPress={requestLeave} hitSlop={12} style={styles.iconButton}>
-          <Icon name="chevronLeft" size={18} />
-        </Pressable>
+        {media.headerButton ? (
+          <View style={styles.sideSlot}>{backButton}</View>
+        ) : (
+          backButton
+        )}
         <View style={styles.timeControlPill}>
           <Text style={styles.timeControl}>{timeControlLabel}</Text>
         </View>
-        {isOnline ? (
-          <Pressable onPress={() => setSoundOn((on) => !on)} hitSlop={12} style={styles.iconButton}>
-            <Icon name={soundOn ? 'volumeOn' : 'volumeOff'} size={18} />
-          </Pressable>
+        {media.headerButton ? (
+          <View style={[styles.sideSlot, styles.sideSlotRight]}>
+            {media.headerButton}
+            {soundButton}
+          </View>
         ) : (
-          <View style={styles.iconButton} />
+          soundButton
         )}
       </View>
       {statusNote && (
@@ -609,7 +669,7 @@ export function GameScreen({
     </View>
   );
 
-  const opponentBar = (
+  const opponentBar = chat.wrapOpponentBar(
     <PlayerBar
       name={opponentName}
       initial={opponentInitial}
@@ -623,7 +683,7 @@ export function GameScreen({
     />
   );
 
-  const selfBar = (
+  const selfBar = chat.wrapSelfBar(
     <PlayerBar
       name={selfName}
       initial={selfInitial}
@@ -638,26 +698,27 @@ export function GameScreen({
     />
   );
 
-  const actions = (
+  const actions = chat.wrapActions(
     <View style={styles.actionRow}>
-      <Pressable style={styles.action} onPress={() => setConfirming('resign')} hitSlop={8}>
+      <Tap style={styles.action} onPress={() => setConfirming('resign')} hitSlop={8}>
         <View style={styles.actionIconBox}>
           <Icon name="flag" size={20} />
         </View>
         <Text style={styles.actionText}>Resign</Text>
-      </Pressable>
-      <Pressable style={styles.action} onPress={() => setConfirming('offerDraw')} hitSlop={8}>
+      </Tap>
+      <Tap style={styles.action} onPress={() => setConfirming('offerDraw')} hitSlop={8}>
         <View style={styles.actionIconBox}>
           <Icon name="draw" size={20} />
         </View>
         <Text style={styles.actionText}>Draw</Text>
-      </Pressable>
-      <Pressable style={styles.action} hitSlop={8}>
+      </Tap>
+      {chat.actionButtons}
+      <Tap style={styles.action} hitSlop={8}>
         <View style={[styles.actionIconBox, styles.actionDisabled]}>
           <Icon name="undo" size={20} />
         </View>
         <Text style={[styles.actionText, styles.actionDisabled]}>Undo</Text>
-      </Pressable>
+      </Tap>
     </View>
   );
 
@@ -669,6 +730,11 @@ export function GameScreen({
         selfBar={selfBar}
         moves={moves}
         actions={actions}
+        extra={
+          <>
+            {chat.panel}
+          </>
+        }
         renderBoard={({ size, wide }) => (
           <ChessBoard
             key={isOnline ? gameId : boardKey}
@@ -685,10 +751,16 @@ export function GameScreen({
         )}
       />
 
+      {/* The floating voice & video window (every screen size) sits on top of the game. */}
+      {media.overlay}
+
+      {/* Phones / narrow windows: the chat sheet slides over the lower part of the game. */}
+      {chat.overlay}
+
       <ConfirmDialog
         visible={confirming === 'resign'}
         icon="flag"
-        iconColor={boardTheme.check}
+        iconColor={colors.dangerText}
         title="Resign the game?"
         message="This will count as a loss."
         cancelLabel="Keep Playing"
@@ -702,13 +774,13 @@ export function GameScreen({
       <ConfirmDialog
         visible={confirming === 'offerDraw'}
         icon="handshake"
-        iconColor={boardTheme.selected}
+        iconColor={colors.accentText}
         title="Offer a draw?"
         message="Your opponent will accept or decline."
         cancelLabel="Cancel"
         confirmLabel="Offer Draw"
-        confirmColor={boardTheme.selected}
-        confirmTextColor={boardTheme.dark}
+        confirmColor={colors.accent}
+        confirmTextColor={colors.onAccent}
         onCancel={() => setConfirming(null)}
         onConfirm={handleOfferDrawConfirm}
       />
@@ -716,13 +788,13 @@ export function GameScreen({
       <ConfirmDialog
         visible={confirming === 'incomingDraw'}
         icon="handshake"
-        iconColor={boardTheme.selected}
+        iconColor={colors.accentText}
         title="Draw offered"
         message={`${opponentName} offered a draw.`}
         cancelLabel="Decline"
         confirmLabel="Accept"
-        confirmColor={boardTheme.selected}
-        confirmTextColor={boardTheme.dark}
+        confirmColor={colors.accent}
+        confirmTextColor={colors.onAccent}
         onCancel={() => handleIncomingDraw(false)}
         onConfirm={() => handleIncomingDraw(true)}
       />
@@ -730,22 +802,22 @@ export function GameScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   container: { flex: 1 },
   headerWrap: { width: '100%' },
   notePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(217, 164, 65, 0.14)',
+    backgroundColor: colors.gold(0.14),
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
     marginBottom: 8,
   },
-  noteDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: boardTheme.selected },
-  noteText: { color: boardTheme.light, fontSize: 12, fontWeight: '600', flex: 1, lineHeight: 16 },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: boardTheme.background },
+  noteDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
+  noteText: { color: colors.text, fontSize: 12, fontWeight: '600', flex: 1, lineHeight: 16 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -753,28 +825,30 @@ const styles = StyleSheet.create({
     width: '100%',
     marginBottom: 8,
   },
+  sideSlot: { width: 76, flexDirection: 'row', alignItems: 'center' },
+  sideSlotRight: { justifyContent: 'flex-end', gap: 8 },
   iconButton: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
   timeControlPill: {
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 7,
   },
-  timeControl: { color: boardTheme.light, fontSize: 13, fontWeight: '700', opacity: 0.85 },
+  timeControl: { color: colors.inkText(0.85), fontSize: 13, fontWeight: '700' },
   playerBar: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    backgroundColor: boardTheme.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: boardTheme.surfaceBorder,
+    borderColor: colors.border,
     borderRadius: 16,
     padding: 10,
     marginVertical: 8,
@@ -784,29 +858,29 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(240, 234, 214, 0.15)',
+    borderColor: colors.ink(0.15),
   },
   avatarSelf: { backgroundColor: '#E8C77A' },
-  avatarText: { color: boardTheme.dark, fontWeight: '800', fontSize: 14 },
+  avatarText: { color: colors.onAccent, fontWeight: '800', fontSize: 14 },
   playerInfo: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  playerName: { color: boardTheme.light, fontSize: 15, fontWeight: '700' },
-  playerRating: { color: boardTheme.light, opacity: 0.5, fontSize: 12 },
+  playerName: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  playerRating: { color: colors.inkText(0.5), fontSize: 12 },
   clock: {
-    backgroundColor: 'rgba(240, 234, 214, 0.06)',
+    backgroundColor: colors.ink(0.06),
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 7,
     minWidth: 62,
     alignItems: 'center',
   },
-  clockActive: { backgroundColor: boardTheme.selected },
+  clockActive: { backgroundColor: colors.accent },
   clockLow: { backgroundColor: boardTheme.check },
-  clockText: { color: boardTheme.light, fontWeight: '800', fontSize: 15 },
-  clockTextActive: { color: boardTheme.dark },
+  clockText: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  clockTextActive: { color: colors.onAccent },
   actionRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -819,10 +893,10 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 16,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionDisabled: { opacity: 0.35 },
-  actionText: { color: boardTheme.light, fontSize: 12, fontWeight: '600' },
-});
+  actionText: { color: colors.text, fontSize: 12, fontWeight: '600' },
+}));

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Circle, G, Path, Svg } from 'react-native-svg';
 import { SQUARE_SIZE } from '../constants/board';
@@ -16,6 +17,8 @@ type Props = {
   type: PieceType;
   color: PieceColor;
   size?: number;
+  /** No drop shadow (use for icons in the UI; the board keeps the shadow). */
+  flat?: boolean;
 };
 
 function shapeFor(code: string) {
@@ -184,7 +187,7 @@ function shapeFor(code: string) {
   }
 }
 
-export function PieceGlyph({ type, color, size }: Props) {
+function PieceGlyphView({ type, color, size, flat }: Props) {
   const code = `${color}${type.toUpperCase()}`;
   const shape = shapeFor(code);
   if (!shape) return null;
@@ -197,7 +200,7 @@ export function PieceGlyph({ type, color, size }: Props) {
       style={[
         styles.wrapper,
         { width: boxSize, height: boxSize },
-        color === 'w' ? styles.whiteShadow : styles.blackShadow,
+        flat ? null : color === 'w' ? styles.whiteShadow : styles.blackShadow,
       ]}
       pointerEvents="none"
     >
@@ -207,6 +210,9 @@ export function PieceGlyph({ type, color, size }: Props) {
     </View>
   );
 }
+
+/** Memoised: a piece is only drawn again when its type, colour or size changes (not on every clock tick). */
+export const PieceGlyph = memo(PieceGlyphView);
 
 const styles = StyleSheet.create({
   wrapper: {

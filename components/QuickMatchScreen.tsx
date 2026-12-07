@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { boardTheme } from '../constants/theme';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { boardTheme, edge } from '../constants/theme';
 import { fetchGame, findOrCreateQuickMatch, subscribeToGame, type GameRow } from '../lib/game';
 import { describeTimeControl, toMs, type TimeControl } from '../lib/timeControls';
 import { useAppActive } from '../lib/useAppState';
 import { Icon } from './Icon';
 import { TimeControlPicker } from './TimeControlPicker';
+import { Tap } from './Tap';
+import { makeStyles, useTheme } from '../lib/theme';
 
 type Props = {
   onBack: () => void;
@@ -22,11 +24,13 @@ type Props = {
 const POLL_MS = 3000;
 
 export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlChange, onGameReady }: Props) {
+  const colors = useTheme();
+  const styles = useStyles();
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const readyRef = useRef(false);
   const appActive = useAppActive();
-  const { timeControlMs, incrementMs } = toMs(timeControl);
+  const { timeControlMs, incrementMs, delayMs } = toMs(timeControl);
 
   useEffect(() => {
     // Searching only runs while the app is in the foreground (no polling while in another app / on a call).
@@ -57,7 +61,7 @@ export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlCha
       }
 
       try {
-        const game = await findOrCreateQuickMatch(timeControlMs, incrementMs);
+        const game = await findOrCreateQuickMatch(timeControlMs, incrementMs, delayMs);
         if (cancelled || readyRef.current) return;
         if (game.status === 'active' && game.black_id) {
           fire(game);
@@ -100,9 +104,9 @@ export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlCha
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={handleBack} hitSlop={12} style={styles.backButton}>
+        <Tap onPress={handleBack} hitSlop={12} style={styles.backButton}>
           <Icon name="chevronLeft" size={18} />
-        </Pressable>
+        </Tap>
         <Text style={styles.title}>Quick Match</Text>
       </View>
 
@@ -112,19 +116,19 @@ export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlCha
         </View>
       ) : searching ? (
         <View style={styles.center}>
-          <ActivityIndicator color={boardTheme.selected} size="large" />
+          <ActivityIndicator color={colors.accentText} size="large" />
           <Text style={styles.waitingText}>Searching for an opponent…</Text>
           <View style={styles.searchPill}>
-            <Icon name="clock" color={boardTheme.selected} size={14} />
-            <Text style={styles.searchPillText}>{describeTimeControl(timeControlMs, incrementMs)}</Text>
+            <Icon name="clock" color={colors.accentText} size={14} />
+            <Text style={styles.searchPillText}>{describeTimeControl(timeControlMs, incrementMs, delayMs)}</Text>
           </View>
-          <Pressable style={styles.cancelButton} onPress={() => setSearching(false)}>
+          <Tap style={styles.cancelButton} onPress={() => setSearching(false)}>
             <Text style={styles.cancelText}>Cancel</Text>
-          </Pressable>
+          </Tap>
         </View>
       ) : (
         <>
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
             <Text style={styles.intro}>
               Pick a time control. You'll be matched with another member who picked the same one.
             </Text>
@@ -132,70 +136,70 @@ export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlCha
             {error && <Text style={styles.errorText}>{error}</Text>}
           </ScrollView>
 
-          <Pressable
-            style={({ pressed }) => [styles.findButton, pressed && styles.findButtonPressed]}
+          <Tap
+            style={styles.findButton}
             onPress={() => {
               setError(null);
               readyRef.current = false;
               setSearching(true);
             }}
           >
-            <Icon name="lightning" color={boardTheme.dark} size={18} />
+            <Icon name="lightning" color={colors.onAccent} size={18} />
             <Text style={styles.findButtonText}>Find Opponent</Text>
-          </Pressable>
+          </Tap>
         </>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 20, paddingTop: 8 },
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  container: { flex: 1, paddingHorizontal: edge.screen, paddingTop: 8 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 18 },
   backButton: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: boardTheme.light, fontSize: 21, fontWeight: '800' },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 16, gap: 16 },
-  intro: { color: boardTheme.light, opacity: 0.6, fontSize: 14, lineHeight: 20 },
+  intro: { color: colors.inkText(0.6), fontSize: 14, lineHeight: 20 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 20 },
-  waitingText: { color: boardTheme.light, opacity: 0.6, fontSize: 15, textAlign: 'center' },
+  waitingText: { color: colors.inkText(0.6), fontSize: 15, textAlign: 'center' },
   searchPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(217, 164, 65, 0.14)',
+    backgroundColor: colors.gold(0.14),
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 7,
   },
-  searchPillText: { color: boardTheme.selected, fontWeight: '800', fontSize: 13 },
+  searchPillText: { color: colors.accentText, fontWeight: '800', fontSize: 13 },
   errorText: { color: boardTheme.legalCaptureRing, fontSize: 14, textAlign: 'center' },
   cancelButton: {
     borderWidth: 1.5,
-    borderColor: 'rgba(240, 234, 214, 0.18)',
+    borderColor: colors.ink(0.18),
     borderRadius: 12,
     paddingHorizontal: 22,
     paddingVertical: 10,
     marginTop: 8,
   },
-  cancelText: { color: boardTheme.light, fontWeight: '700' },
+  cancelText: { color: colors.text, fontWeight: '700' },
   findButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     paddingVertical: 17,
     borderRadius: 14,
     marginBottom: 12,
   },
   findButtonPressed: { opacity: 0.85 },
-  findButtonText: { color: boardTheme.dark, fontWeight: '800', fontSize: 17, letterSpacing: 0.5 },
-});
+  findButtonText: { color: colors.onAccent, fontWeight: '800', fontSize: 17, letterSpacing: 0.5 },
+}));

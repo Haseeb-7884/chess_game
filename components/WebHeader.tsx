@@ -1,10 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { boardTheme } from '../constants/theme';
 import { WEB_HEADER_HEIGHT } from '../lib/useLayout';
+import { ChessMark } from './ChessMark';
 import { Icon } from './Icon';
 import { Tap } from './Tap';
+import { ThemeIconButton } from './ThemeToggle';
+import { makeStyles } from '../lib/theme';
 
-export type NavKey = 'home' | 'play' | 'history' | 'none';
+export type NavKey = 'home' | 'play' | 'learn' | 'history' | 'none';
 
 type Props = {
   active: NavKey;
@@ -16,6 +19,7 @@ type Props = {
   pendingChallenges?: number;
   onHome: () => void;
   onPlay: () => void;
+  onLearn: () => void;
   onHistory: () => void;
   onInbox?: () => void;
   onProfile: () => void;
@@ -32,26 +36,27 @@ export function WebHeader({
   pendingChallenges = 0,
   onHome,
   onPlay,
+  onLearn,
   onHistory,
   onInbox,
   onProfile,
   onSignIn,
 }: Props) {
+  const styles = useStyles();
   const initial = (displayName || 'G').charAt(0).toUpperCase();
 
   return (
     <View style={styles.bar}>
       <View style={styles.inner}>
-        <Pressable style={styles.brand} onPress={onHome} disabled={locked}>
-          <View style={styles.brandBadge}>
-            <Icon name="crown" color={boardTheme.dark} size={18} filled />
-          </View>
+        <Tap style={styles.brand} onPress={onHome} disabled={locked}>
+          <ChessMark size={34} />
           <Text style={styles.brandText}>Chessverse</Text>
-        </Pressable>
+        </Tap>
 
         <View style={[styles.nav, locked && styles.locked]}>
           <NavLink label="Home" active={active === 'home'} onPress={onHome} disabled={locked} />
           <NavLink label="Play" active={active === 'play'} onPress={onPlay} disabled={locked} />
+          <NavLink label="Learn" active={active === 'learn'} onPress={onLearn} disabled={locked} />
           <NavLink label="History" active={active === 'history'} onPress={onHistory} disabled={locked} />
         </View>
 
@@ -61,26 +66,28 @@ export function WebHeader({
             <Text style={styles.statusText}>{online ? 'Online' : 'Offline'}</Text>
           </View>
 
+          <ThemeIconButton size={34} />
+
           {onInbox && (
-            <Pressable style={styles.bell} onPress={onInbox} disabled={locked} hitSlop={8}>
+            <Tap style={styles.bell} onPress={onInbox} disabled={locked} hitSlop={8}>
               <Icon name="bell" size={18} />
               {pendingChallenges > 0 && (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{pendingChallenges > 9 ? '9+' : pendingChallenges}</Text>
                 </View>
               )}
-            </Pressable>
+            </Tap>
           )}
 
           {signedIn ? (
-            <Pressable style={styles.profile} onPress={onProfile} disabled={locked}>
+            <Tap style={styles.profile} onPress={onProfile} disabled={locked}>
               <Text style={styles.name} numberOfLines={1}>
                 {displayName}
               </Text>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>{initial}</Text>
               </View>
-            </Pressable>
+            </Tap>
           ) : (
             <Tap style={styles.signIn} hoverStyle={styles.signInHover} onPress={onSignIn} disabled={locked}>
               <Text style={styles.signInText}>Sign in</Text>
@@ -103,6 +110,7 @@ function NavLink({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const styles = useStyles();
   return (
     <Tap
       onPress={onPress}
@@ -116,13 +124,13 @@ function NavLink({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   bar: {
     height: WEB_HEADER_HEIGHT,
     width: '100%',
-    backgroundColor: '#0F0D24',
+    backgroundColor: colors.dl('#0F0D24', '#FFFFFF'),
     borderBottomWidth: 1,
-    borderBottomColor: boardTheme.surfaceBorder,
+    borderBottomColor: colors.border,
     justifyContent: 'center',
   },
   inner: {
@@ -140,24 +148,24 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandText: { color: boardTheme.light, fontSize: 19, fontWeight: '800' },
+  brandText: { color: colors.text, fontSize: 19, fontWeight: '800' },
   nav: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   locked: { opacity: 0.4 },
   link: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 },
-  linkActive: { backgroundColor: 'rgba(217, 164, 65, 0.16)' },
-  linkHover: { backgroundColor: 'rgba(240, 234, 214, 0.07)' },
-  linkText: { color: boardTheme.light, opacity: 0.65, fontSize: 14, fontWeight: '700' },
-  linkTextActive: { color: boardTheme.selected, opacity: 1 },
+  linkActive: { backgroundColor: colors.gold(0.16) },
+  linkHover: { backgroundColor: colors.ink(0.07) },
+  linkText: { color: colors.inkText(0.65), fontSize: 14, fontWeight: '700' },
+  linkTextActive: { color: colors.accentText, opacity: 1 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 14, minWidth: 170, justifyContent: 'flex-end' },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(240, 234, 214, 0.06)',
+    backgroundColor: colors.ink(0.06),
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -166,12 +174,12 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   dotOnline: { backgroundColor: '#4ADE80' },
   dotOffline: { backgroundColor: boardTheme.check },
-  statusText: { color: boardTheme.light, opacity: 0.75, fontSize: 12, fontWeight: '700' },
+  statusText: { color: colors.inkText(0.75), fontSize: 12, fontWeight: '700' },
   bell: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -189,22 +197,22 @@ const styles = StyleSheet.create({
   },
   badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { color: boardTheme.light, fontSize: 14, fontWeight: '700', maxWidth: 140 },
+  name: { color: colors.text, fontSize: 14, fontWeight: '700', maxWidth: 140 },
   avatar: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: boardTheme.dark, fontWeight: '800', fontSize: 15 },
+  avatarText: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   signIn: {
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 9,
   },
   signInHover: { backgroundColor: '#E5B352' },
-  signInText: { color: boardTheme.dark, fontWeight: '800', fontSize: 14 },
-});
+  signInText: { color: colors.onAccent, fontWeight: '800', fontSize: 14 },
+}));

@@ -1,4 +1,5 @@
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import { useTheme } from '../lib/theme';
 
 type IconName =
   | 'lightning'
@@ -25,7 +26,25 @@ type IconName =
   | 'home'
   | 'user'
   | 'board'
-  | 'play';
+  | 'play'
+  | 'bulb'
+  | 'book'
+  | 'puzzle'
+  | 'check'
+  | 'target'
+  | 'video'
+  | 'videoOff'
+  | 'mic'
+  | 'micOff'
+  | 'eye'
+  | 'eyeOff'
+  | 'more'
+  | 'minimize'
+  | 'smile'
+  | 'chat'
+  | 'send'
+  | 'sun'
+  | 'moon';
 
 type Props = {
   name: IconName;
@@ -34,7 +53,9 @@ type Props = {
   filled?: boolean;
 };
 
-export function Icon({ name, size = 20, color = '#F0EAD6', filled = false }: Props) {
+export function Icon({ name, size = 20, color: colorProp, filled = false }: Props) {
+  const theme = useTheme();
+  const color = colorProp ?? theme.text;
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none' as const };
   switch (name) {
     case 'lightning':
@@ -275,6 +296,132 @@ export function Icon({ name, size = 20, color = '#F0EAD6', filled = false }: Pro
       return (
         <Svg {...common}>
           <Path d="M7 4.5v15l12-7.5-12-7.5Z" fill={color} />
+        </Svg>
+      );
+    case 'bulb':
+      return (
+        <Svg {...common}>
+          <Path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      );
+    case 'book':
+      return (
+        <Svg {...common}>
+          <Path d="M3.5 5.5C3.5 4.7 4.2 4 5 4h6v15H5c-.8 0-1.5.7-1.5 1.5v-15ZM20.5 5.5c0-.8-.7-1.5-1.5-1.5h-6v15h6c.8 0 1.5.7 1.5 1.5v-15Z" stroke={color} strokeWidth={2} strokeLinejoin="round" fill="none" />
+        </Svg>
+      );
+    case 'puzzle':
+      return (
+        <Svg {...common}>
+          <Path d="M10 4a2 2 0 1 1 4 0v1h4a1 1 0 0 1 1 1v4h-1a2 2 0 1 0 0 4h1v4a1 1 0 0 1-1 1h-4v-1a2 2 0 1 0-4 0v1H6a1 1 0 0 1-1-1v-4h1a2 2 0 1 0 0-4H5V6a1 1 0 0 1 1-1h4V4Z" stroke={color} strokeWidth={2} strokeLinejoin="round" fill="none" />
+        </Svg>
+      );
+    case 'check':
+      return (
+        <Svg {...common}>
+          <Path d="m5 12.5 4.5 4.5L19 7.5" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      );
+    case 'target':
+      return (
+        <Svg {...common}>
+          <Circle cx="12" cy="12" r="9" stroke={color} strokeWidth={2} fill="none" />
+          <Circle cx="12" cy="12" r="5" stroke={color} strokeWidth={2} fill="none" />
+          <Circle cx="12" cy="12" r="1.5" fill={color} />
+        </Svg>
+      );
+    case 'video':
+      return (
+        <Svg {...common}>
+          <Path d="m22 8-6 4 6 4V8Z" stroke={color} strokeWidth={2} strokeLinejoin="round" fill="none" />
+          <Rect x="2" y="6" width="14" height="12" rx="2" stroke={color} strokeWidth={2} fill="none" />
+        </Svg>
+      );
+    case 'videoOff':
+      return (
+        <Svg {...common}>
+          <Path d="M16 16v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L22 8v8" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Line x1="2" y1="2" x2="22" y2="22" stroke={color} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+      );
+    case 'mic':
+      return (
+        <Svg {...common}>
+          <Rect x="9" y="2" width="6" height="12" rx="3" stroke={color} strokeWidth={2} fill="none" />
+          <Path d="M19 11v1a7 7 0 0 1-14 0v-1" stroke={color} strokeWidth={2} strokeLinecap="round" fill="none" />
+          <Line x1="12" y1="19" x2="12" y2="22" stroke={color} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+      );
+    case 'micOff':
+      return (
+        <Svg {...common}>
+          <Path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d="M17 16.95A7 7 0 0 1 5 12v-1m14 0v1a7 7 0 0 1-.11 1.23" stroke={color} strokeWidth={2} strokeLinecap="round" fill="none" />
+          <Line x1="12" y1="19" x2="12" y2="22" stroke={color} strokeWidth={2} strokeLinecap="round" />
+          <Line x1="2" y1="2" x2="22" y2="22" stroke={color} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+      );
+    case 'eye':
+      return (
+        <Svg {...common}>
+          <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" stroke={color} strokeWidth={2} strokeLinejoin="round" fill="none" />
+          <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth={2} fill="none" />
+        </Svg>
+      );
+    case 'eyeOff':
+      return (
+        <Svg {...common}>
+          <Path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 5.24A9.1 9.1 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Line x1="2" y1="2" x2="22" y2="22" stroke={color} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+      );
+    case 'more':
+      return (
+        <Svg {...common}>
+          <Circle cx="5" cy="12" r="1.8" fill={color} />
+          <Circle cx="12" cy="12" r="1.8" fill={color} />
+          <Circle cx="19" cy="12" r="1.8" fill={color} />
+        </Svg>
+      );
+    case 'minimize':
+      return (
+        <Svg {...common}>
+          <Path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      );
+    case 'smile':
+      return (
+        <Svg {...common}>
+          <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={2} />
+          <Path d="M8 14s1.5 2 4 2 4-2 4-2" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Circle cx="9" cy="9.5" r="1.2" fill={color} />
+          <Circle cx="15" cy="9.5" r="1.2" fill={color} />
+        </Svg>
+      );
+    case 'chat':
+      return (
+        <Svg {...common}>
+          <Path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.5-.7L3 21l1.8-5A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      );
+    case 'send':
+      return (
+        <Svg {...common}>
+          <Line x1="22" y1="2" x2="11" y2="13" stroke={color} strokeWidth={2} strokeLinecap="round" />
+          <Path d="M22 2 15 22l-4-9-9-4 20-7Z" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      );
+    case 'sun':
+      return (
+        <Svg {...common}>
+          <Circle cx="12" cy="12" r="4" stroke={color} strokeWidth={2} fill={filled ? color : 'none'} />
+          <Path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke={color} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+      );
+    case 'moon':
+      return (
+        <Svg {...common}>
+          <Path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" stroke={color} strokeWidth={2} strokeLinejoin="round" fill={filled ? color : 'none'} />
         </Svg>
       );
     default:

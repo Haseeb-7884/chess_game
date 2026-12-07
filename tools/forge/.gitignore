@@ -1,0 +1,3 @@
+lib/
+data/cand_*.jsonl
+data/*.log

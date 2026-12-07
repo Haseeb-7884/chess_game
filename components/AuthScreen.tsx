@@ -1,19 +1,26 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
+  type TextInputInstance,
 } from 'react-native';
 import { boardTheme } from '../constants/theme';
+import { MIN_AGE, TERMS_VERSION, type LegalDocId } from '../constants/legal';
+import { ChessMark } from './ChessMark';
 import { Icon } from './Icon';
+import { EMAIL_EXISTS, USERNAME_TAKEN, friendlyAuthError } from '../lib/authErrors';
 import { passwordResetRedirect } from '../lib/links';
-import { validateUsername } from '../lib/profile';
+import { isUsernameTaken, validateUsername } from '../lib/profile';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { Tap } from './Tap';
+import { makeStyles, useTheme } from '../lib/theme';
 
 type Mode = 'signIn' | 'signUp' | 'forgot';
 
@@ -23,18 +30,29 @@ type Props = {
   /** Close the sign-in screen and go back to Home. */
   onBack?: () => void;
   online: boolean;
+  /** Open the Privacy Policy / Terms / Community Rules on top of this screen (what was typed stays). */
+  onOpenLegal: (doc: LegalDocId) => void;
 };
 
-export function AuthScreen({ onPlayOffline, onBack, online }: Props) {
+export function AuthScreen({ onPlayOffline, onBack, online, onOpenLegal }: Props) {
+  const colors = useTheme();
+  const styles = useStyles();
   const [mode, setMode] = useState<Mode>('signIn');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // Enter / the keyboard's Next key moves username -> email -> password and then submits (browsers and phones both).
+  const { height: windowHeight } = useWindowDimensions();
+  const logoSize = windowHeight < 700 ? 56 : 76;
+  const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   async function handleSubmit() {
+    if (loading) return;
     setError(null);
     setInfo(null);
 
@@ -56,7 +74,7 @@ export function AuthScreen({ onPlayOffline, onBack, online }: Props) {
         // Same message whether or not the address has an account, so this can't be used to probe for accounts.
         setInfo(`If ${email.trim()} has an account, a reset link is on its way. Open it on this device.`);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not send the reset link.');
+        setError(friendlyAuthError(err, 'forgot'));
       } finally {
         setLoading(false);
       }
@@ -73,17 +91,41 @@ export function AuthScreen({ onPlayOffline, onBack, online }: Props) {
         setError(problem);
         return;
       }
+      // Google Play: people must accept the terms (and confirm their age) before they can create an account.
+      if (!agreed) {
+        setError(`Please confirm you are at least ${MIN_AGE} and accept the Terms of Use and Privacy Policy to create an account.`);
+        return;
+      }
     }
 
     setLoading(true);
     try {
       if (mode === 'signUp') {
+        // Check the name first. If it is taken, the database can only answer "Database error saving new user".
+        if ((await isUsernameTaken(username)) === true) {
+          setError(USERNAME_TAKEN);
+          return;
+        }
         const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { username: username.trim() } },
+          options: {
+            data: {
+              username: username.trim(),
+              // A record of what was accepted and when (kept with the account).
+              terms_version: TERMS_VERSION,
+              terms_accepted_at: new Date().toISOString(),
+              age_confirmed: MIN_AGE,
+            },
+          },
         });
         if (signUpError) throw signUpError;
+        // For an address that already has an account Supabase pretends success (so nobody can probe for accounts)
+        // but returns a user with no identities - and sends no email. Say what is really going on.
+        if (signUpData.user && (signUpData.user.identities?.length ?? 1) === 0) {
+          setError(EMAIL_EXISTS);
+          return;
+        }
         if (!signUpData.session) {
           // Supabase's default project setting requires confirming the address by
           // email before a session is issued - signUp succeeds but doesn't sign the
@@ -102,8 +144,22 @@ export function AuthScreen({ onPlayOffline, onBack, online }: Props) {
         if (signInError) throw signInError;
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Something went wrong.';
-      setError(message.includes('profiles_username_key') ? 'That username is already taken.' : message);
+      const message = err instanceof Error ? err.message : '';
+      if (mode === 'signUp' && /database error saving new user/i.test(message)) {
+        // The profile step inside Supabase failed. Most often the name was taken a moment ago.
+        if ((await isUsernameTaken(username)) === true) {
+          setError(USERNAME_TAKEN);
+        } else {
+          console.warn('Sign-up failed inside the database:', message);
+          setError(
+            __DEV__
+              ? 'Sign-up failed inside the database. Run supabase/schema_signup_fix.sql in the Supabase SQL editor, then try again.'
+              : friendlyAuthError(err, mode)
+          );
+        }
+      } else {
+        setError(friendlyAuthError(err, mode));
+      }
     } finally {
       setLoading(false);
     }
@@ -120,162 +176,273 @@ export function AuthScreen({ onPlayOffline, onBack, online }: Props) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {onBack && (
-        <Pressable onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back to Home">
-          <Icon name="chevronLeft" size={18} />
-        </Pressable>
-      )}
-      <Text style={styles.title}>Chessverse</Text>
-      <Text style={styles.subtitle}>
-        {mode === 'signIn' ? 'Sign in to keep playing' : mode === 'signUp' ? 'Create your account' : 'Reset your password'}
-      </Text>
-
-      {!online && (
-        <Text style={styles.offlineNotice}>
-          You’re offline — signing in needs internet. You can still play the computer below.
-        </Text>
-      )}
-
-      {!isSupabaseConfigured && (
-        <Text style={styles.configWarning}>
-          Supabase isn't configured yet. Add EXPO_PUBLIC_SUPABASE_URL and
-          EXPO_PUBLIC_SUPABASE_ANON_KEY (or run `npx eas-cli integrations:supabase:connect`),
-          then restart with `npx expo start -c`.
-        </Text>
-      )}
-
-      {mode === 'signUp' && (
-        <TextInput
-          style={styles.input}
-          placeholder="Username"
-          placeholderTextColor="rgba(240,234,214,0.4)"
-          autoCapitalize="none"
-          value={username}
-          onChangeText={setUsername}
-        />
-      )}
-
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        placeholderTextColor="rgba(240,234,214,0.4)"
-        autoCapitalize="none"
-        keyboardType="email-address"
-        value={email}
-        onChangeText={setEmail}
-      />
-
-      {mode !== 'forgot' && (
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          placeholderTextColor="rgba(240,234,214,0.4)"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-        />
-      )}
-
-      {mode === 'signIn' && (
-        <Pressable
-          onPress={() => {
-            setMode('forgot');
-            setError(null);
-            setInfo(null);
-          }}
-          hitSlop={8}
-          style={styles.forgotWrap}
-        >
-          <Text style={styles.forgotText}>Forgot password?</Text>
-        </Pressable>
-      )}
-
-      {info && <Text style={styles.info}>{info}</Text>}
-
-      {error && <Text style={styles.error}>{error}</Text>}
-
-      <Pressable
-        style={({ pressed }) => [styles.submitButton, pressed && styles.submitButtonPressed]}
-        onPress={handleSubmit}
-        disabled={loading}
+      <ScrollView
+        style={styles.scrollFill}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        {loading ? (
-          <ActivityIndicator color={boardTheme.dark} />
-        ) : (
-          <Text style={styles.submitButtonText}>
-            {mode === 'signIn' ? 'Sign In' : mode === 'signUp' ? 'Create Account' : 'Send reset link'}
+        <View style={styles.logo} testID="auth-logo" accessibilityRole="image" accessibilityLabel="Chessverse logo">
+          <ChessMark size={logoSize} />
+        </View>
+        <Text style={styles.title}>Chessverse</Text>
+        <Text style={styles.subtitle}>
+          {mode === 'signIn' ? 'Sign in to keep playing' : mode === 'signUp' ? 'Create your account' : 'Reset your password'}
+        </Text>
+
+        {!online && (
+          <Text style={styles.offlineNotice}>
+            You’re offline — signing in needs internet. You can still play Zeno below.
           </Text>
         )}
-      </Pressable>
 
-      <Pressable onPress={toggleMode}>
-        <Text style={styles.switchText}>
-          {mode === 'signIn' ? 'New here? Create an account' : mode === 'signUp' ? 'Already have an account? Sign in' : 'Back to sign in'}
-        </Text>
-      </Pressable>
+        {!isSupabaseConfigured && (
+          <Text style={styles.configWarning}>
+            Supabase isn't configured yet. Add EXPO_PUBLIC_SUPABASE_URL and
+            EXPO_PUBLIC_SUPABASE_ANON_KEY (or run `npx eas-cli integrations:supabase:connect`),
+            then restart with `npx expo start -c`.
+          </Text>
+        )}
 
-      <View style={styles.divider}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>or</Text>
-        <View style={styles.dividerLine} />
-      </View>
+        {mode === 'signUp' && (
+          <TextInput
+            style={styles.input}
+            placeholder="Username"
+            placeholderTextColor={colors.inkText(0.4)}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="username"
+            textContentType="username"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => emailRef.current?.focus()}
+            value={username}
+            onChangeText={setUsername}
+          />
+        )}
 
-      <Pressable
-        style={({ pressed }) => [styles.offlineButton, pressed && styles.submitButtonPressed]}
-        onPress={onPlayOffline}
-      >
-        <Text style={styles.offlineButtonText}>Continue without an account</Text>
-        <Text style={styles.offlineButtonSub}>Play vs Computer works offline</Text>
-      </Pressable>
+        <TextInput
+          ref={emailRef}
+          style={styles.input}
+          placeholder="Email"
+          placeholderTextColor={colors.inkText(0.4)}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="emailAddress"
+          returnKeyType={mode === 'forgot' ? 'go' : 'next'}
+          submitBehavior={mode === 'forgot' ? 'blurAndSubmit' : 'submit'}
+          onSubmitEditing={() => (mode === 'forgot' ? handleSubmit() : passwordRef.current?.focus())}
+          value={email}
+          onChangeText={setEmail}
+        />
+
+        {mode !== 'forgot' && (
+          <TextInput
+            ref={passwordRef}
+            style={styles.input}
+            placeholder="Password"
+            placeholderTextColor={colors.inkText(0.4)}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+            textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
+            returnKeyType="go"
+            onSubmitEditing={handleSubmit}
+            value={password}
+            onChangeText={setPassword}
+          />
+        )}
+
+        {mode === 'signUp' && (
+          <View style={styles.consent}>
+            <Tap
+              style={styles.consentRow}
+              onPress={() => {
+                setAgreed((a) => !a);
+                setError(null);
+              }}
+              pressScale={0.99}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: agreed }}
+              aria-checked={agreed}
+              accessibilityLabel={`I am at least ${MIN_AGE} years old and I accept the Terms of Use, Community Rules and Privacy Policy`}
+              testID="consent-check"
+            >
+              <View style={[styles.checkBox, agreed && styles.checkBoxOn]}>
+                {agreed ? <Icon name="check" size={14} color={colors.onAccent} /> : null}
+              </View>
+              <Text style={styles.consentText}>
+                I am at least {MIN_AGE} years old and I accept the Terms of Use, Community Rules and Privacy Policy.
+              </Text>
+            </Tap>
+            <View style={styles.consentLinks}>
+              {(
+                [
+                  ['terms', 'Terms of Use'],
+                  ['rules', 'Community Rules'],
+                  ['privacy', 'Privacy Policy'],
+                ] as const
+              ).map(([id, label]) => (
+                <Tap key={id} onPress={() => onOpenLegal(id)} hitSlop={6} accessibilityRole="link" testID={`consent-link-${id}`}>
+                  <Text style={styles.legalLink}>{label}</Text>
+                </Tap>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {mode === 'signIn' && (
+          <Tap
+            onPress={() => {
+              setMode('forgot');
+              setError(null);
+              setInfo(null);
+            }}
+            hitSlop={8}
+            style={styles.forgotWrap}
+          >
+            <Text style={styles.forgotText}>Forgot password?</Text>
+          </Tap>
+        )}
+
+        {info && <Text style={styles.info}>{info}</Text>}
+
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        <Tap
+          style={styles.submitButton}
+          onPress={handleSubmit}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color={colors.onAccent} />
+          ) : (
+            <Text style={styles.submitButtonText}>
+              {mode === 'signIn' ? 'Sign In' : mode === 'signUp' ? 'Create Account' : 'Send reset link'}
+            </Text>
+          )}
+        </Tap>
+
+        <Tap onPress={toggleMode}>
+          <Text style={styles.switchText}>
+            {mode === 'signIn' ? 'New here? Create an account' : mode === 'signUp' ? 'Already have an account? Sign in' : 'Back to sign in'}
+          </Text>
+        </Tap>
+
+        <View style={styles.divider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>or</Text>
+          <View style={styles.dividerLine} />
+        </View>
+
+        <Tap
+          style={styles.offlineButton}
+          onPress={onPlayOffline}
+        >
+          <Text style={styles.offlineButtonText}>Continue without an account</Text>
+          <Text style={styles.offlineButtonSub}>Play with Zeno works offline</Text>
+        </Tap>
+
+        <View style={styles.legalRow}>
+          {(
+            [
+              ['privacy', 'Privacy Policy'],
+              ['terms', 'Terms of Use'],
+              ['rules', 'Community Rules'],
+            ] as const
+          ).map(([id, label]) => (
+            <Tap key={id} onPress={() => onOpenLegal(id)} hitSlop={8} accessibilityRole="link" testID={`auth-legal-${id}`}>
+              <Text style={styles.legalLink}>{label}</Text>
+            </Tap>
+          ))}
+        </View>
+      </ScrollView>
+      {/* Drawn after the scroll view so it sits on top and stays tappable. */}
+      {onBack && (
+        <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back to Home">
+          <Icon name="chevronLeft" size={18} />
+        </Tap>
+      )}
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => StyleSheet.create({
   container: {
     flex: 1,
     width: '100%',
     maxWidth: 440,
     alignSelf: 'center',
+  },
+  scrollFill: { flex: 1, width: '100%' },
+  // The form is centred; on a short screen (or with the keyboard open) it scrolls instead of being cut off.
+  scroll: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 28,
+    paddingTop: 56,
+    paddingBottom: 56,
   },
+  logo: { marginBottom: 14 },
   backButton: {
     position: 'absolute',
+    zIndex: 2,
     top: 12,
     left: 16,
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(240, 234, 214, 0.08)',
+    backgroundColor: colors.ink(0.08),
     alignItems: 'center',
     justifyContent: 'center',
   },
+  consent: { width: '100%', marginBottom: 12 },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 4 },
+  consentLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginLeft: 34, marginTop: 6 },
+  checkBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.ink(0.45),
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  checkBoxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  consentText: { flex: 1, color: colors.inkText(0.8), fontSize: 13, lineHeight: 19 },
+  legalRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 18, marginTop: 24 },
+  legalLink: { color: colors.accentText, fontSize: 12, fontWeight: '700' },
   forgotWrap: { alignSelf: 'flex-end', marginTop: -4, marginBottom: 14 },
-  forgotText: { color: boardTheme.selected, fontSize: 13, fontWeight: '700' },
+  forgotText: { color: colors.accentText, fontSize: 13, fontWeight: '700' },
   title: {
-    color: boardTheme.light,
+    color: colors.text,
     fontSize: 32,
     fontWeight: '800',
     letterSpacing: 1,
     marginBottom: 6,
   },
   subtitle: {
-    color: boardTheme.light,
-    opacity: 0.6,
+    color: colors.inkText(0.6),
     fontSize: 14,
     marginBottom: 30,
   },
   input: {
     width: '100%',
-    backgroundColor: 'rgba(240,234,214,0.08)',
+    backgroundColor: colors.dl(colors.ink(0.08), '#FFFFFF'),
     borderWidth: 1,
-    borderColor: 'rgba(240,234,214,0.18)',
+    borderColor: colors.ink(0.18),
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 13,
-    color: boardTheme.light,
+    color: colors.text,
     fontSize: 15,
     marginBottom: 12,
   },
@@ -286,13 +453,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   info: {
-    color: boardTheme.selected,
+    color: colors.accentText,
     fontSize: 13,
     marginBottom: 12,
     textAlign: 'center',
   },
   configWarning: {
-    color: boardTheme.selected,
+    color: colors.accentText,
     fontSize: 12,
     textAlign: 'center',
     lineHeight: 17,
@@ -301,7 +468,7 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     width: '100%',
-    backgroundColor: boardTheme.selected,
+    backgroundColor: colors.accent,
     paddingVertical: 16,
     borderRadius: 14,
     alignItems: 'center',
@@ -311,18 +478,17 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   submitButtonText: {
-    color: boardTheme.dark,
+    color: colors.onAccent,
     fontWeight: '800',
     fontSize: 16,
   },
   switchText: {
-    color: boardTheme.light,
-    opacity: 0.55,
+    color: colors.inkText(0.55),
     fontSize: 13,
     marginTop: 20,
   },
   offlineNotice: {
-    color: boardTheme.light,
+    color: colors.text,
     backgroundColor: 'rgba(220, 38, 38, 0.16)',
     borderRadius: 12,
     paddingHorizontal: 14,
@@ -334,18 +500,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   divider: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', marginTop: 26, marginBottom: 18 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: 'rgba(240,234,214,0.14)' },
-  dividerText: { color: boardTheme.light, opacity: 0.4, fontSize: 12 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.ink(0.14) },
+  dividerText: { color: colors.inkText(0.6), fontSize: 12 },
   offlineButton: {
     width: '100%',
     borderWidth: 1.5,
-    borderColor: 'rgba(217, 164, 65, 0.55)',
-    backgroundColor: 'rgba(217, 164, 65, 0.08)',
+    borderColor: colors.gold(0.55),
+    backgroundColor: colors.gold(0.08),
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     gap: 2,
   },
-  offlineButtonText: { color: boardTheme.light, fontWeight: '800', fontSize: 15 },
-  offlineButtonSub: { color: '#4ADE80', fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
-});
+  offlineButtonText: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  offlineButtonSub: { color: colors.successText, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
+}));

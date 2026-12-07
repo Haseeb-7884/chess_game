@@ -1,20 +1,22 @@
+import { memo } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import { boardTheme } from '../constants/theme';
 import { PieceGlyph } from './PieceGlyph';
 
-type SquarePiece = { type: PieceSymbol; color: Color } | null;
-
 type Props = {
   square: Square;
   size: number;
-  piece: SquarePiece;
+  /** The piece standing here (primitives, so a square is only redrawn when its own piece changes). */
+  pieceType?: PieceSymbol;
+  pieceColor?: Color;
   isDark: boolean;
   lightColor?: string;
   darkColor?: string;
   isSelected: boolean;
   isLastMove: boolean;
+  isHint?: boolean;
   isCheck: boolean;
   isLegalTarget: boolean;
   isDragging: boolean;
@@ -33,15 +35,17 @@ type Props = {
 // Pressable with a PanGestureHandler. Mixing the two touch systems is
 // what produced the "Cannot record touch end without a touch start"
 // warning; a single GestureDetector per square removes that conflict.
-export function ChessSquare({
+function ChessSquareView({
   square,
   size,
-  piece,
+  pieceType,
+  pieceColor,
   isDark,
   lightColor = boardTheme.light,
   darkColor = boardTheme.dark,
   isSelected,
   isLastMove,
+  isHint = false,
   isCheck,
   isLegalTarget,
   isDragging,
@@ -82,6 +86,7 @@ export function ChessSquare({
     <GestureDetector gesture={gesture}>
       <View style={[styles.square, { width: size, height: size, backgroundColor }]}>
         {isLastMove && <View style={styles.lastMoveOverlay} pointerEvents="none" />}
+        {isHint && <View style={styles.hintOverlay} pointerEvents="none" />}
         {isSelected && <View style={styles.selectedOverlay} pointerEvents="none" />}
         {isCheck && <View style={styles.checkOverlay} pointerEvents="none" />}
 
@@ -96,9 +101,9 @@ export function ChessSquare({
           </Text>
         )}
 
-        {piece && !isDragging && <PieceGlyph type={piece.type} color={piece.color} size={size} />}
+        {pieceType && pieceColor && !isDragging && <PieceGlyph type={pieceType} color={pieceColor} size={size} />}
 
-        {isLegalTarget && !piece && (
+        {isLegalTarget && !pieceType && (
           <View
             style={[
               styles.legalDot,
@@ -107,13 +112,19 @@ export function ChessSquare({
             pointerEvents="none"
           />
         )}
-        {isLegalTarget && !!piece && (
+        {isLegalTarget && !!pieceType && (
           <View style={[styles.legalCaptureRing, { borderRadius: size }]} pointerEvents="none" />
         )}
       </View>
     </GestureDetector>
   );
 }
+
+/**
+ * Memoised: with stable handlers from the board, a square is redrawn only when something about THIS square changed.
+ * (Before, all 64 squares and 32 piece drawings were rebuilt on every clock tick and every touch.)
+ */
+export const ChessSquare = memo(ChessSquareView);
 
 const styles = StyleSheet.create({
   square: {
@@ -126,6 +137,13 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: boardTheme.selected,
     opacity: 0.55,
+  },
+  hintOverlay: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#2F9E44',
+    opacity: 0.6,
   },
   lastMoveOverlay: {
     position: 'absolute',

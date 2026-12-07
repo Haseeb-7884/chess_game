@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { boardTheme } from '../constants/theme';
+import { edge } from '../constants/theme';
 import { SIDE_PANEL_WIDTH, useLayout } from '../lib/useLayout';
 import type { ParsedMove } from '../lib/moves';
 import { MoveList } from './MoveList';
+import { makeStyles } from '../lib/theme';
 
 type Props = {
   /** Back button / time-control pill / sound toggle row. */
@@ -17,6 +18,8 @@ type Props = {
   /** Extra controls between the board and the actions (e.g. replay step buttons). */
   extra?: ReactNode;
   actions?: ReactNode;
+  /** Extra vertical space (px) the phone layout must leave for `extra`, so the board shrinks to fit. */
+  reserve?: number;
 };
 
 /**
@@ -34,8 +37,10 @@ export function GameFrame({
   onSelectPly,
   extra,
   actions,
+  reserve = 0,
 }: Props) {
-  const { wide, boardSize } = useLayout();
+  const styles = useStyles();
+  const { wide, boardSize } = useLayout(reserve);
 
   if (wide) {
     return (
@@ -47,7 +52,7 @@ export function GameFrame({
         </View>
         <View style={[styles.sidePanel, { width: SIDE_PANEL_WIDTH }]}>
           {header}
-          <View style={styles.panelMoves}>
+          <View style={[styles.panelMoves, extra ? styles.panelMovesShort : null]}>
             <MoveList moves={moves} variant="panel" activePly={activePly} onSelectPly={onSelectPly} />
           </View>
           {extra}
@@ -70,8 +75,8 @@ export function GameFrame({
   );
 }
 
-const styles = StyleSheet.create({
-  phoneRoot: { flex: 1, alignItems: 'center', paddingTop: 8, paddingHorizontal: 16 },
+const useStyles = makeStyles((colors) => StyleSheet.create({
+  phoneRoot: { flex: 1, alignItems: 'center', paddingTop: 8, paddingHorizontal: edge.game },
   wideRoot: {
     flex: 1,
     flexDirection: 'row',
@@ -85,12 +90,14 @@ const styles = StyleSheet.create({
   sidePanel: {
     alignSelf: 'stretch',
     maxHeight: 820,
-    backgroundColor: boardTheme.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: boardTheme.surfaceBorder,
+    borderColor: colors.border,
     borderRadius: 20,
     padding: 16,
     gap: 12,
   },
   panelMoves: { flex: 1, minHeight: 160 },
-});
+  // With docked panels (camera / chat) under it, the move list gives way first on short windows.
+  panelMovesShort: { minHeight: 100 },
+}));

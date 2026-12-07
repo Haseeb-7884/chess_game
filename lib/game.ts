@@ -17,6 +17,7 @@ export type GameRow = {
   invited_id: string | null;
   time_control_ms: number;
   increment_ms: number;
+  delay_ms?: number; // simple delay (see supabase/schema_games_v6.sql); absent until that SQL is run
   white_clock_ms: number | null;
   black_clock_ms: number | null;
   turn_started_at: string | null;
@@ -35,6 +36,7 @@ export type CreateGameOptions = {
   invitedId?: string;
   timeControlMs?: number;
   incrementMs?: number;
+  delayMs?: number;
 };
 
 export async function createGame(userId: string, options: CreateGameOptions = {}): Promise<GameRow> {
@@ -43,8 +45,10 @@ export async function createGame(userId: string, options: CreateGameOptions = {}
   if (options.invitedId) payload.invited_id = options.invitedId;
   if (options.timeControlMs !== undefined) payload.time_control_ms = options.timeControlMs;
   if (options.incrementMs !== undefined) payload.increment_ms = options.incrementMs;
+  // Only sent for delay games, so everything else keeps working before schema_games_v6.sql is run.
+  if (options.delayMs && options.delayMs > 0) payload.delay_ms = options.delayMs;
   const { data, error } = await supabase.from('games').insert(payload).select().single();
-  if (error) throw error;
+  if (error) throw (options.delayMs ? delayNeedsUpdate(error) : error);
   return data as GameRow;
 }
 
@@ -56,13 +60,22 @@ export async function joinGame(roomCode: string): Promise<GameRow> {
   return data as GameRow;
 }
 
-export async function findOrCreateQuickMatch(timeControlMs = 600000, incrementMs = 0): Promise<GameRow> {
-  const { data, error } = await supabase.rpc('find_or_create_quick_match', {
-    p_time_control_ms: timeControlMs,
-    p_increment_ms: incrementMs,
-  });
-  if (error) throw error;
+export async function findOrCreateQuickMatch(timeControlMs = 600000, incrementMs = 0, delayMs = 0): Promise<GameRow> {
+  const args: Record<string, number> = { p_time_control_ms: timeControlMs, p_increment_ms: incrementMs };
+  // Only sent for delay games, so everything else keeps working before schema_games_v6.sql is run.
+  if (delayMs > 0) args.p_delay_ms = delayMs;
+  const { data, error } = await supabase.rpc('find_or_create_quick_match', args);
+  if (error) throw (delayMs > 0 ? delayNeedsUpdate(error) : error);
   return data as GameRow;
+}
+
+// A delay game on a database that has not had supabase/schema_games_v6.sql run yet: say so plainly.
+function delayNeedsUpdate(error: { message?: string }): Error {
+  const msg = String(error?.message ?? '');
+  if (/delay_ms/i.test(msg)) {
+    return new Error('Delay time controls need the latest database update (supabase/schema_games_v6.sql). Pick an increment time control for now.');
+  }
+  return error as unknown as Error;
 }
 
 export async function fetchIncomingChallenges(userId: string): Promise<GameRow[]> {
@@ -169,8 +182,22 @@ export function isRetryableError(err: unknown): boolean {
   );
 }
 
-// null = not tried yet, true = the make-move Edge Function exists, false = not deployed (use the RPC).
+// null = not tried yet, true = the make-move Edge Function works, false = not available (use the RPC).
 let validatedMoves: boolean | null = null;
+
+/**
+ * Can this device reach the server at all? Any answer counts, even an error: it means the connection is fine.
+ * Used to tell "offline" apart from "only the make-move function is unreachable" - a browser reports a function
+ * that is not deployed (404 without CORS headers) exactly like a lost connection.
+ */
+async function serverReachable(): Promise<boolean> {
+  try {
+    const { error } = await supabase.rpc('server_time');
+    return !error || Boolean((error as { code?: string }).code);
+  } catch {
+    return false;
+  }
+}
 
 async function submitViaEdgeFunction(gameId: string, args: SubmitMoveArgs): Promise<GameRow | undefined> {
   const { data, error } = await supabase.functions.invoke('make-move', {
@@ -188,13 +215,26 @@ async function submitViaEdgeFunction(gameId: string, args: SubmitMoveArgs): Prom
   }
   const name = (error as { name?: string }).name;
   const response = (error as { context?: Response }).context;
-  if (name === 'FunctionsFetchError') throw retryable('Network request failed', error);
+  if (name === 'FunctionsFetchError') {
+    // Offline - or the function simply is not there / not reachable from this browser. If the server answers
+    // other requests it is the second case: use the plain RPC instead of retrying the function forever.
+    if (validatedMoves !== true && (await serverReachable())) {
+      validatedMoves = false;
+      return undefined;
+    }
+    throw retryable('Network request failed', error);
+  }
   const status = response && typeof response.status === 'number' ? response.status : 0;
   if (status === 404 && validatedMoves !== true) {
     validatedMoves = false; // function not deployed yet - fall back to the plain RPC
     return undefined;
   }
-  if (name === 'FunctionsRelayError' || status >= 500) throw retryable(`Server error (${status || 'relay'})`, error);
+  if (name === 'FunctionsRelayError' || status >= 500) {
+    // A function that has never worked in this session and now fails with a server error: send this move the
+    // plain way (the next move tries the function again). Once it has worked, a server error is just retried.
+    if (validatedMoves !== true) return undefined;
+    throw retryable(`Server error (${status || 'relay'})`, error);
+  }
   let message = 'Move rejected';
   let code = 'MOVE_REJECTED';
   try {

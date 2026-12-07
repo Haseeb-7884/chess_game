@@ -1,13 +1,17 @@
 import { useEffect, useRef } from 'react';
 
-// The Android hardware back button is handled in one place (App.tsx). A screen that needs to
-// intercept it (a live game, for example) registers a guard here; the guard returns true when it
-// consumed the press.
+// The Android back button, the browser's back gesture and the edge swipe are all handled in one
+// place (App.tsx). A screen that needs to intercept "back" (a live game, a lesson, a sub-menu)
+// registers a guard here; guards run from the most recently opened screen down, and the first one
+// that returns true consumes the press.
 
-let guard: (() => boolean) | null = null;
+const stack: Array<() => boolean> = [];
 
 export function runBackGuard(): boolean {
-  return guard ? guard() : false;
+  for (let i = stack.length - 1; i >= 0; i--) {
+    if (stack[i]()) return true;
+  }
+  return false;
 }
 
 export function useBackGuard(handler: (() => boolean) | null): void {
@@ -15,9 +19,10 @@ export function useBackGuard(handler: (() => boolean) | null): void {
   ref.current = handler;
   useEffect(() => {
     const wrapper = () => (ref.current ? ref.current() : false);
-    guard = wrapper;
+    stack.push(wrapper);
     return () => {
-      if (guard === wrapper) guard = null;
+      const i = stack.indexOf(wrapper);
+      if (i >= 0) stack.splice(i, 1);
     };
   }, []);
 }
