@@ -1,6 +1,5 @@
 import { memo } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { StyleSheet, Text, View } from 'react-native';
 import type { Color, PieceSymbol, Square } from 'chess.js';
 import { boardTheme } from '../constants/theme';
 import { PieceGlyph } from './PieceGlyph';
@@ -20,21 +19,13 @@ type Props = {
   isCheck: boolean;
   isLegalTarget: boolean;
   isDragging: boolean;
-  draggable: boolean;
-  interactive: boolean;
   fileLabel?: string;
   rankLabel?: string;
-  pan: Animated.ValueXY;
-  onPress: (square: Square) => void;
-  onDragStart: (square: Square) => void;
-  onDragRelease: (square: Square, translationX: number, translationY: number) => void;
 };
 
-// Uses ONLY the gesture-handler responder system for both tap and drag
-// (via the Gesture API + GestureDetector), instead of mixing a core RN
-// Pressable with a PanGestureHandler. Mixing the two touch systems is
-// what produced the "Cannot record touch end without a touch start"
-// warning; a single GestureDetector per square removes that conflict.
+// Drawing only. Taps and drags are handled by ONE gesture detector around the whole board (components/ChessBoard.tsx),
+// which works out the square from the touch position. (Before, each of the 64 squares had its own detector and three
+// gesture objects, rebuilt on every render - slow to appear and slow to react on a phone.)
 function ChessSquareView({
   square,
   size,
@@ -49,74 +40,46 @@ function ChessSquareView({
   isCheck,
   isLegalTarget,
   isDragging,
-  draggable,
-  interactive,
   fileLabel,
   rankLabel,
-  pan,
-  onPress,
-  onDragStart,
-  onDragRelease,
 }: Props) {
   const backgroundColor = isDark ? darkColor : lightColor;
   const labelColor = isDark ? lightColor : darkColor;
   const labelSize = Math.max(8, Math.round(size * 0.2));
 
-  const tapGesture = Gesture.Tap().onEnd((_event, success) => {
-    if (success) onPress(square);
-  });
-
-  const panGesture = Gesture.Pan()
-    .activeOffsetX([-10, 10])
-    .activeOffsetY([-10, 10])
-    .onStart(() => {
-      pan.setValue({ x: 0, y: 0 });
-      onDragStart(square);
-    })
-    .onUpdate((event) => {
-      pan.setValue({ x: event.translationX, y: event.translationY });
-    })
-    .onEnd((event) => {
-      onDragRelease(square, event.translationX, event.translationY);
-    });
-
-  const gesture = !interactive ? Gesture.Manual() : draggable ? Gesture.Race(panGesture, tapGesture) : tapGesture;
-
   return (
-    <GestureDetector gesture={gesture}>
-      <View style={[styles.square, { width: size, height: size, backgroundColor }]}>
-        {isLastMove && <View style={styles.lastMoveOverlay} pointerEvents="none" />}
-        {isHint && <View style={styles.hintOverlay} pointerEvents="none" />}
-        {isSelected && <View style={styles.selectedOverlay} pointerEvents="none" />}
-        {isCheck && <View style={styles.checkOverlay} pointerEvents="none" />}
+    <View style={[styles.square, { width: size, height: size, backgroundColor }]}>
+      {isLastMove && <View style={styles.lastMoveOverlay} pointerEvents="none" />}
+      {isHint && <View style={styles.hintOverlay} pointerEvents="none" />}
+      {isSelected && <View style={styles.selectedOverlay} pointerEvents="none" />}
+      {isCheck && <View style={styles.checkOverlay} pointerEvents="none" />}
 
-        {rankLabel && (
-          <Text style={[styles.rankLabel, { color: labelColor, fontSize: labelSize }]} pointerEvents="none">
-            {rankLabel}
-          </Text>
-        )}
-        {fileLabel && (
-          <Text style={[styles.fileLabel, { color: labelColor, fontSize: labelSize }]} pointerEvents="none">
-            {fileLabel}
-          </Text>
-        )}
+      {rankLabel && (
+        <Text style={[styles.rankLabel, { color: labelColor, fontSize: labelSize }]} pointerEvents="none">
+          {rankLabel}
+        </Text>
+      )}
+      {fileLabel && (
+        <Text style={[styles.fileLabel, { color: labelColor, fontSize: labelSize }]} pointerEvents="none">
+          {fileLabel}
+        </Text>
+      )}
 
-        {pieceType && pieceColor && !isDragging && <PieceGlyph type={pieceType} color={pieceColor} size={size} />}
+      {pieceType && pieceColor && !isDragging && <PieceGlyph type={pieceType} color={pieceColor} size={size} />}
 
-        {isLegalTarget && !pieceType && (
-          <View
-            style={[
-              styles.legalDot,
-              { width: size * 0.28, height: size * 0.28, borderRadius: size * 0.28 },
-            ]}
-            pointerEvents="none"
-          />
-        )}
-        {isLegalTarget && !!pieceType && (
-          <View style={[styles.legalCaptureRing, { borderRadius: size }]} pointerEvents="none" />
-        )}
-      </View>
-    </GestureDetector>
+      {isLegalTarget && !pieceType && (
+        <View
+          style={[
+            styles.legalDot,
+            { width: size * 0.28, height: size * 0.28, borderRadius: size * 0.28 },
+          ]}
+          pointerEvents="none"
+        />
+      )}
+      {isLegalTarget && !!pieceType && (
+        <View style={[styles.legalCaptureRing, { borderRadius: size }]} pointerEvents="none" />
+      )}
+    </View>
   );
 }
 

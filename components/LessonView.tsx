@@ -6,6 +6,7 @@ import { ChessBoard, type LocalMoveInfo } from './ChessBoard';
 import { Icon } from './Icon';
 import { Tap } from './Tap';
 import { makeStyles } from '../lib/theme';
+import { useUsableHeight } from '../lib/useLayout';
 
 type Props = {
   lesson: Lesson;
@@ -21,7 +22,8 @@ const PIECE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 
  */
 export function LessonView({ lesson, onClose }: Props) {
   const styles = useStyles();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const height = useUsableHeight();
   const size = Math.floor(Math.max(232, Math.min(width - 48, height - 400, 420)) / 8) * 8;
 
   // Pre-compute every position and explanation of the line.

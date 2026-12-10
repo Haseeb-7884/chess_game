@@ -74,10 +74,11 @@ export const darkPalette: Palette = {
   accentText: '#D9A441',
   border: 'rgba(240, 234, 214, 0.12)',
   successText: '#4ADE80',
-  dangerText: '#DC2626',
+  dangerText: '#F87171',
   scrim: 'rgba(10, 8, 24, 0.72)',
   ink: (a) => `rgba(240, 234, 214, ${a})`,
-  inkText: (a) => `rgba(240, 234, 214, ${a})`,
+  // Secondary text never gets dimmer than 62% (below that it fails the 4.5:1 readability rule on the dark surfaces).
+  inkText: (a) => `rgba(240, 234, 214, ${round3(Math.max(a, 0.62))})`,
   gold: (a) => `rgba(217, 164, 65, ${a})`,
   dl: (dark) => dark,
 };

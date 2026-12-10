@@ -6,9 +6,11 @@ import { OPENINGS, OPENING_COUNT, FORMATION_COUNT, type Lesson } from '../lib/op
 import { Icon } from './Icon';
 import { LessonView } from './LessonView';
 import { PieceGlyph } from './PieceGlyph';
+import { ResponsiveGrid } from './ResponsiveGrid';
 import { Tap } from './Tap';
 import { ENGINE_NAME } from '../lib/brand';
 import { makeStyles, useIconSide } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
 
 type Props = {
   onBack?: () => void;
@@ -21,6 +23,7 @@ const FAMILIES = Array.from(new Set(OPENINGS.filter((l) => !l.minor).map((l) => 
 export function LearnScreen({ onBack, onPlayComputer }: Props) {
   const styles = useStyles();
   const iconSide = useIconSide();
+  const { shell } = useLayout();
   const { discovered, unlockedCount } = useDiscoveries();
   const [open, setOpen] = useState<Lesson | null>(null);
   const formationsFound = OPENINGS.filter((l) => l.kind === 'formation' && discovered[l.id]).length;
@@ -29,7 +32,7 @@ export function LearnScreen({ onBack, onPlayComputer }: Props) {
   if (open) return <LessonView lesson={open} onClose={() => setOpen(null)} />;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, shell && styles.containerWeb]}>
       <View style={styles.header}>
         {onBack && (
           <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
@@ -40,7 +43,7 @@ export function LearnScreen({ onBack, onPlayComputer }: Props) {
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.summary}>
+        <View style={[styles.summary, shell && styles.readable]}>
           <View style={styles.summaryIcon}>
             <PieceGlyph flat type="b" color={iconSide} size={34} />
           </View>
@@ -54,7 +57,7 @@ export function LearnScreen({ onBack, onPlayComputer }: Props) {
           </View>
         </View>
 
-        <Tap style={styles.playButton} hoverStyle={styles.playButtonHover} onPress={onPlayComputer}>
+        <Tap style={[styles.playButton, shell && styles.playButtonWeb]} hoverStyle={styles.playButtonHover} onPress={onPlayComputer}>
           <PieceGlyph flat type="n" color={iconSide} size={22} />
           <Text style={styles.playText}>Play with {ENGINE_NAME} to discover more</Text>
         </Tap>
@@ -65,6 +68,7 @@ export function LearnScreen({ onBack, onPlayComputer }: Props) {
           return (
             <View key={family} style={styles.section}>
               <Text style={styles.sectionTitle}>{family.toUpperCase()}</Text>
+              <ResponsiveGrid minItemWidth={300} gap={8}>
               {items.map((l) => {
                 const found = !!discovered[l.id];
                 return (
@@ -74,7 +78,6 @@ export function LearnScreen({ onBack, onPlayComputer }: Props) {
                     hoverStyle={found ? styles.rowHover : undefined}
                     onPress={found ? () => setOpen(l) : undefined}
                     disabled={!found}
-                    accessibilityLabel={found ? l.name : 'Locked'}
                   >
                     <View style={[styles.rowIcon, !found && styles.rowIconLocked]}>
                       {found ? (
@@ -93,6 +96,7 @@ export function LearnScreen({ onBack, onPlayComputer }: Props) {
                   </Tap>
                 );
               })}
+              </ResponsiveGrid>
             </View>
           );
         })}
@@ -103,6 +107,9 @@ export function LearnScreen({ onBack, onPlayComputer }: Props) {
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   container: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: edge.screen, paddingTop: 8 },
+  containerWeb: { maxWidth: 1120 },
+  readable: { maxWidth: 760 },
+  playButtonWeb: { alignSelf: 'flex-start', paddingHorizontal: 26 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
   backButton: {
     width: 34,

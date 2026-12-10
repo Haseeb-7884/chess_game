@@ -1,5 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import { BOARD_SIZE, FILES, RANKS } from '../constants/board';
 import { ChessSquare } from './ChessSquare';
@@ -243,28 +244,28 @@ function ChessBoardView({
     }
   }
 
-  function handleDragStart(square: Square) {
-    if (!interactive) return;
+  /** Starts dragging the piece on `square`. Returns false (and does nothing) when that piece may not be moved now. */
+  function handleDragStart(square: Square): boolean {
+    if (!interactive) return false;
     const piece = chess.get(square);
-    if (!piece || piece.color !== chess.turn()) return;
-    if (playableColor !== 'both' && piece.color !== playableColor) return;
+    if (!piece || piece.color !== chess.turn()) return false;
+    if (playableColor !== 'both' && piece.color !== playableColor) return false;
     pan.setValue({ x: 0, y: 0 });
     setSelected(square);
     setDragging({ square, type: piece.type, color: piece.color });
+    return true;
   }
 
-  function handleDragRelease(square: Square, translationX: number, translationY: number) {
-    const col = FILES.indexOf(square[0]);
-    const row = RANKS.indexOf(square[1]);
-    const displayCol = flipped ? 7 - col : col;
-    const displayRow = flipped ? 7 - row : row;
-    const targetDisplayCol = Math.min(7, Math.max(0, displayCol + Math.round(translationX / squareSize)));
-    const targetDisplayRow = Math.min(7, Math.max(0, displayRow + Math.round(translationY / squareSize)));
-    const targetCol = flipped ? 7 - targetDisplayCol : targetDisplayCol;
-    const targetRow = flipped ? 7 - targetDisplayRow : targetDisplayRow;
-    const targetSquare = (FILES[targetCol] + RANKS[targetRow]) as Square;
+  /** Drops the dragged piece (picked up on `from`) on `target`. */
+  function handleDragRelease(from: Square, target: Square) {
+    tryMove(from, target);
+    setSelected(null);
+    setDragging(null);
+    pan.setValue({ x: 0, y: 0 });
+  }
 
-    tryMove(square, targetSquare);
+  /** The drag was interrupted (e.g. by the system): put the piece back without moving. */
+  function handleDragCancel() {
     setSelected(null);
     setDragging(null);
     pan.setValue({ x: 0, y: 0 });
@@ -288,11 +289,50 @@ function ChessBoardView({
   }
 
   // Stable handlers for the squares (same function identity on every render), always forwarding to the latest closures.
-  const live = useRef({ press: handleSquarePress, dragStart: handleDragStart, dragRelease: handleDragRelease });
-  live.current = { press: handleSquarePress, dragStart: handleDragStart, dragRelease: handleDragRelease };
-  const onSquarePress = useCallback((sq: Square) => live.current.press(sq), []);
-  const onSquareDragStart = useCallback((sq: Square) => live.current.dragStart(sq), []);
-  const onSquareDragRelease = useCallback((sq: Square, tx: number, ty: number) => live.current.dragRelease(sq, tx, ty), []);
+  const live = useRef({ press: handleSquarePress, dragStart: handleDragStart, dragRelease: handleDragRelease, dragCancel: handleDragCancel });
+  live.current = { press: handleSquarePress, dragStart: handleDragStart, dragRelease: handleDragRelease, dragCancel: handleDragCancel };
+
+  // ONE gesture detector for the whole board (a tap selects / moves, a drag moves a piece). The square under the finger
+  // is worked out from the touch position, so the board needs no per-square touch handlers.
+  const gesture = useMemo(() => {
+    if (!interactive) return Gesture.Manual();
+    const clamp = (n: number) => Math.max(0, Math.min(7, n));
+    const squareAt = (x: number, y: number): Square => {
+      const dc = clamp(Math.floor(x / squareSize));
+      const dr = clamp(Math.floor(y / squareSize));
+      return (FILES[flipped ? 7 - dc : dc] + RANKS[flipped ? 7 - dr : dr]) as Square;
+    };
+    let downX = 0; // where the finger first touched the board
+    let downY = 0;
+    let origin: Square | null = null; // the square a drag started on (null = not dragging a piece)
+    const tap = Gesture.Tap().onEnd((event, success) => {
+      if (success) live.current.press(squareAt(event.x, event.y));
+    });
+    // Positions come from the finger itself (event.x / event.y), never from translation: translation only counts from the
+    // moment the drag turned active (~10 px in), which would make every drop land short.
+    const drag = Gesture.Pan()
+      .activeOffsetX([-10, 10])
+      .activeOffsetY([-10, 10])
+      .onBegin((event) => {
+        downX = event.x;
+        downY = event.y;
+      })
+      .onStart(() => {
+        const from = squareAt(downX, downY);
+        origin = live.current.dragStart(from) ? from : null;
+      })
+      .onUpdate((event) => {
+        if (origin) pan.setValue({ x: event.x - downX, y: event.y - downY });
+      })
+      .onEnd((event, success) => {
+        if (!origin) return;
+        const from = origin;
+        origin = null;
+        if (success) live.current.dragRelease(from, squareAt(event.x, event.y));
+        else live.current.dragCancel();
+      });
+    return Gesture.Race(drag, tap);
+  }, [interactive, squareSize, flipped, pan]);
 
   const dragCol = dragging ? FILES.indexOf(dragging.square[0]) : 0;
   const dragRow = dragging ? RANKS.indexOf(dragging.square[1]) : 0;
@@ -306,43 +346,41 @@ function ChessBoardView({
       {showStatus && <Text style={styles.status}>{status}</Text>}
 
       <View style={[styles.board, { width: size, height: size }]}>
-        {rows.map((displayRow) =>
-          rows.map((displayCol) => {
-            const rowIndex = flipped ? 7 - displayRow : displayRow;
-            const colIndex = flipped ? 7 - displayCol : displayCol;
-            const piece = board[rowIndex][colIndex];
-            const square = (FILES[colIndex] + RANKS[rowIndex]) as Square;
-            const isDark = (rowIndex + colIndex) % 2 === 1;
-            const isDragOrigin = dragging?.square === square;
+        <GestureDetector gesture={gesture}>
+          <View style={[styles.grid, { width: size, height: size }]}>
+            {rows.map((displayRow) =>
+              rows.map((displayCol) => {
+                const rowIndex = flipped ? 7 - displayRow : displayRow;
+                const colIndex = flipped ? 7 - displayCol : displayCol;
+                const piece = board[rowIndex][colIndex];
+                const square = (FILES[colIndex] + RANKS[rowIndex]) as Square;
+                const isDark = (rowIndex + colIndex) % 2 === 1;
+                const isDragOrigin = dragging?.square === square;
 
-            return (
-              <ChessSquare
-                key={square}
-                square={square}
-                size={squareSize}
-                pieceType={piece?.type}
-                pieceColor={piece?.color}
-                isDark={isDark}
-                lightColor={boardStyle.light}
-                darkColor={boardStyle.dark}
-                isSelected={selected === square}
-                isHint={!!hint && hint.includes(square)}
-                isLastMove={!!shownLastMove && (shownLastMove.from === square || shownLastMove.to === square)}
-                isCheck={checkSquare === square}
-                isLegalTarget={legalTargets.has(square)}
-                isDragging={isDragOrigin}
-                draggable={interactive && !!piece && piece.color === chess.turn()}
-                interactive={interactive}
-                fileLabel={showCoordinates && displayRow === 7 ? FILES[colIndex] : undefined}
-                rankLabel={showCoordinates && displayCol === 0 ? RANKS[rowIndex] : undefined}
-                pan={pan}
-                onPress={onSquarePress}
-                onDragStart={onSquareDragStart}
-                onDragRelease={onSquareDragRelease}
-              />
-            );
-          })
-        )}
+                return (
+                  <ChessSquare
+                    key={square}
+                    square={square}
+                    size={squareSize}
+                    pieceType={piece?.type}
+                    pieceColor={piece?.color}
+                    isDark={isDark}
+                    lightColor={boardStyle.light}
+                    darkColor={boardStyle.dark}
+                    isSelected={selected === square}
+                    isHint={!!hint && hint.includes(square)}
+                    isLastMove={!!shownLastMove && (shownLastMove.from === square || shownLastMove.to === square)}
+                    isCheck={checkSquare === square}
+                    isLegalTarget={legalTargets.has(square)}
+                    isDragging={isDragOrigin}
+                    fileLabel={showCoordinates && displayRow === 7 ? FILES[colIndex] : undefined}
+                    rankLabel={showCoordinates && displayCol === 0 ? RANKS[rowIndex] : undefined}
+                  />
+                );
+              })
+            )}
+          </View>
+        </GestureDetector>
 
         {dragging && (
           <Animated.View
@@ -462,10 +500,13 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     marginBottom: 8,
   },
   board: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     borderRadius: 8,
     overflow: 'hidden',
+  },
+  // The 64 squares, in one touch area.
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
   floatingPiece: {
     position: 'absolute',

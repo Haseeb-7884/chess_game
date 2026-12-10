@@ -628,12 +628,12 @@ export function GameScreen({
   }
 
   const backButton = (
-    <Tap onPress={requestLeave} hitSlop={12} style={styles.iconButton}>
+    <Tap onPress={requestLeave} hitSlop={12} style={styles.iconButton} accessibilityLabel="Back">
       <Icon name="chevronLeft" size={18} />
     </Tap>
   );
   const soundButton = isOnline ? (
-    <Tap onPress={() => setSoundOn((on) => !on)} hitSlop={12} style={styles.iconButton}>
+    <Tap onPress={() => setSoundOn((on) => !on)} hitSlop={12} style={styles.iconButton} accessibilityLabel={soundOn ? 'Turn sound off' : 'Turn sound on'}>
       <Icon name={soundOn ? 'volumeOn' : 'volumeOff'} size={18} />
     </Tap>
   ) : (

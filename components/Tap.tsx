@@ -83,6 +83,7 @@ export function Tap({
 
   return (
     <AnimatedPressable
+      accessibilityRole="button"
       {...rest}
       disabled={disabled}
       onPressIn={(e) => {

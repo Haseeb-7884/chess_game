@@ -76,7 +76,7 @@ export function ReplayScreen({ target, onBack }: Props) {
 
   const header = (
     <View style={styles.topRow}>
-      <Tap onPress={onBack} hitSlop={12} style={styles.iconButton}>
+      <Tap onPress={onBack} hitSlop={12} style={styles.iconButton} accessibilityLabel="Back">
         <Icon name="chevronLeft" size={18} />
       </Tap>
       <View style={styles.pill}>
@@ -84,7 +84,7 @@ export function ReplayScreen({ target, onBack }: Props) {
           {target.summary}
         </Text>
       </View>
-      <Tap onPress={handleShare} hitSlop={12} style={styles.iconButton}>
+      <Tap onPress={handleShare} hitSlop={12} style={styles.iconButton} accessibilityLabel="Share this game">
         <Icon name="share" size={16} />
       </Tap>
     </View>

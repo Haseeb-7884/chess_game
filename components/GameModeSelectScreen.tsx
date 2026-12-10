@@ -2,9 +2,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { edge } from '../constants/theme';
 import { Icon } from './Icon';
 import { PieceGlyph } from './PieceGlyph';
+import { ResponsiveGrid } from './ResponsiveGrid';
 import { Tap } from './Tap';
 import { ENGINE_NAME } from '../lib/brand';
 import { makeStyles, useIconSide } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
 
 type Props = {
   /** Omit on a tab root (the tab bar / header is the navigation). */
@@ -30,11 +32,12 @@ export function GameModeSelectScreen({
 }: Props) {
   const styles = useStyles();
   const iconSide = useIconSide();
+  const { shell } = useLayout();
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, shell && styles.containerWeb]}>
       <View style={styles.header}>
         {onBack && (
-          <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
+          <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
             <Icon name="chevronLeft" size={18} />
           </Tap>
         )}
@@ -42,6 +45,7 @@ export function GameModeSelectScreen({
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" style={styles.flex} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <ResponsiveGrid minItemWidth={320} gap={12}>
         <Tap
           style={styles.card}
           hoverStyle={styles.cardHover}
@@ -94,8 +98,11 @@ export function GameModeSelectScreen({
           <Icon name="chevronRight" size={18} />
         </Tap>
 
+        </ResponsiveGrid>
+
         <Text style={styles.sectionLabel}>COMING SOON</Text>
 
+        <ResponsiveGrid minItemWidth={320} gap={12}>
         <View style={[styles.card, styles.soonCard]} accessibilityState={{ disabled: true }}>
           <View style={[styles.cardIcon, styles.soonIcon]}>
             <PieceGlyph flat type="r" color={iconSide} size={30} />
@@ -125,6 +132,7 @@ export function GameModeSelectScreen({
             <Text style={styles.cardDesc}>Climb the bracket and compete for the title</Text>
           </View>
         </View>
+        </ResponsiveGrid>
       </ScrollView>
     </View>
   );
@@ -132,6 +140,7 @@ export function GameModeSelectScreen({
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   container: { flex: 1, paddingHorizontal: edge.screen, paddingTop: 8 },
+  containerWeb: { width: '100%', maxWidth: 1120, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 24 },
   backButton: {
     width: 34,

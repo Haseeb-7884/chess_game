@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { edge } from '../constants/theme';
-import { SIDE_PANEL_WIDTH, useLayout } from '../lib/useLayout';
+import { useLayout } from '../lib/useLayout';
 import type { ParsedMove } from '../lib/moves';
 import { MoveList } from './MoveList';
 import { makeStyles } from '../lib/theme';
@@ -40,17 +40,17 @@ export function GameFrame({
   reserve = 0,
 }: Props) {
   const styles = useStyles();
-  const { wide, boardSize } = useLayout(reserve);
+  const { wide, boardSize, compact, sidePanelWidth } = useLayout(reserve);
 
   if (wide) {
     return (
-      <View style={styles.wideRoot}>
+      <View style={[styles.wideRoot, compact && styles.wideRootCompact, sidePanelWidth > 340 && styles.wideRootRoomy]}>
         <View style={[styles.wideBoardColumn, { width: boardSize }]}>
           {opponentBar}
           {renderBoard({ size: boardSize, wide: true })}
           {selfBar}
         </View>
-        <View style={[styles.sidePanel, { width: SIDE_PANEL_WIDTH }]}>
+        <View style={[styles.sidePanel, { width: sidePanelWidth }]}>
           {header}
           <View style={[styles.panelMoves, extra ? styles.panelMovesShort : null]}>
             <MoveList moves={moves} variant="panel" activePly={activePly} onSelectPly={onSelectPly} />
@@ -69,14 +69,28 @@ export function GameFrame({
       {opponentBar}
       {renderBoard({ size: boardSize, wide: false })}
       {selfBar}
-      {extra}
-      {actions}
+      {/* Coach card and buttons live in the space under the board. On a short phone screen that space is small, so it
+          scrolls instead of pushing Resign / Draw under the phone's navigation bar. */}
+      {(extra || actions) && (
+        <ScrollView
+          style={styles.phoneControls}
+          contentContainerStyle={styles.phoneControlsContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          overScrollMode="never"
+        >
+          {extra}
+          {actions}
+        </ScrollView>
+      )}
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   phoneRoot: { flex: 1, alignItems: 'center', paddingTop: 8, paddingHorizontal: edge.game },
+  phoneControls: { width: '100%', flex: 1, minHeight: 0 },
+  phoneControlsContent: { alignItems: 'center', paddingBottom: 12 },
   wideRoot: {
     flex: 1,
     flexDirection: 'row',
@@ -86,6 +100,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 16,
   },
+  wideRootCompact: { paddingVertical: 8 },
+  wideRootRoomy: { gap: 40 },
   wideBoardColumn: { alignItems: 'center' },
   sidePanel: {
     alignSelf: 'stretch',

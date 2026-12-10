@@ -36,7 +36,7 @@ export function QrScannerScreen({ onBack, onCode }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
+        <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
           <Icon name="chevronLeft" size={18} />
         </Tap>
         <Text style={styles.title}>Scan invite</Text>

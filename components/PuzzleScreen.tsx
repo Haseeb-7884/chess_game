@@ -4,8 +4,9 @@ import { useBackGuard } from '../lib/backGuard';
 import { useProgress } from '../lib/progress';
 import { PACKS, PUZZLE_LIST, THEMES, puzzlesIn, type Pack } from '../lib/puzzles';
 import { Icon } from './Icon';
-import { Dots, LearnHeader, ProgressBar, useLearnStyles } from './LearnKit';
+import { Dots, LearnHeader, ProgressBar, useLearnContainer, useLearnStyles, useLearnWeb } from './LearnKit';
 import { PuzzlePlayer } from './PuzzlePlayer';
+import { ResponsiveGrid } from './ResponsiveGrid';
 import { Tap } from './Tap';
 import { makeStyles, useTheme } from '../lib/theme';
 
@@ -17,6 +18,8 @@ export function PuzzleScreen({ onBack }: Props) {
   const colors = useTheme();
   const styles = useStyles();
   const ls = useLearnStyles();
+  const container = useLearnContainer();
+  const web = useLearnWeb();
   const [view, setView] = useState<V>({ kind: 'hub' });
   const progress = useProgress();
 
@@ -51,14 +54,15 @@ export function PuzzleScreen({ onBack }: Props) {
     const pack = PACKS.find((p) => p.id === view.id)!;
     const list = puzzlesIn(view.id);
     return (
-      <View style={ls.container}>
+      <View style={container}>
         <LearnHeader title={pack.name} onBack={back} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ls.scroll} showsVerticalScrollIndicator={false}>
-          <Text style={ls.body}>{pack.blurb}</Text>
+          <Text style={[ls.body, web.readable]}>{pack.blurb}</Text>
           <ProgressBar value={solvedIn(view.id)} total={list.length} color={colors.dl('#2F9E44', '#15803D')} />
           <Text style={ls.muted}>
             {solvedIn(view.id)} of {list.length} solved
           </Text>
+          <ResponsiveGrid minItemWidth={300}>
           {list.map((p, i) => {
             const rec = progress.puzzles[p.id];
             return (
@@ -74,6 +78,7 @@ export function PuzzleScreen({ onBack }: Props) {
               </Tap>
             );
           })}
+          </ResponsiveGrid>
         </ScrollView>
       </View>
     );
@@ -84,10 +89,10 @@ export function PuzzleScreen({ onBack }: Props) {
   const nextPack = PACKS.find((p) => solvedIn(p.id) < puzzlesIn(p.id).length && puzzlesIn(p.id).length > 0);
   const nextIndex = nextPack ? puzzlesIn(nextPack.id).findIndex((p) => !progress.puzzles[p.id]?.solved) : 0;
   return (
-    <View style={ls.container}>
+    <View style={container}>
       <LearnHeader title="Puzzles" onBack={back} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ls.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={ls.body}>
+        <Text style={[ls.body, web.readable]}>
           Every puzzle is checked by Zeno. Any move that really works is accepted, and each solution comes with the idea behind it.
         </Text>
         <ProgressBar value={solvedAll} total={Math.max(1, PUZZLE_LIST.length)} color={colors.dl('#2F9E44', '#15803D')} />
@@ -95,12 +100,13 @@ export function PuzzleScreen({ onBack }: Props) {
           {solvedAll} of {PUZZLE_LIST.length} solved
         </Text>
         {nextPack && (
-          <Tap style={ls.primary} hoverStyle={ls.primaryHover} onPress={() => setView({ kind: 'play', id: nextPack.id, index: Math.max(0, nextIndex) })}>
+          <Tap style={[ls.primary, web.button]} hoverStyle={ls.primaryHover} onPress={() => setView({ kind: 'play', id: nextPack.id, index: Math.max(0, nextIndex) })}>
             <Icon name="play" size={16} color={colors.onAccent} />
             <Text style={ls.primaryText}>{solvedAll > 0 ? 'Continue' : 'Start'}: {nextPack.name}</Text>
           </Tap>
         )}
         <Text style={ls.sectionLabel}>PACKS</Text>
+        <ResponsiveGrid minItemWidth={320}>
         {PACKS.filter((p) => puzzlesIn(p.id).length > 0).map((pack) => (
           <Tap key={pack.id} style={ls.card} hoverStyle={ls.cardHover} onPress={() => setView({ kind: 'pack', id: pack.id })}>
             <View style={ls.cardIcon}>
@@ -117,6 +123,7 @@ export function PuzzleScreen({ onBack }: Props) {
             <Icon name="chevronRight" size={16} />
           </Tap>
         ))}
+        </ResponsiveGrid>
         <Text style={ls.sectionLabel}>WHAT YOU WILL MEET</Text>
         <Text style={ls.muted}>
           {['back-rank', 'smothered', 'fork', 'pin', 'skewer', 'discovered', 'stalemate-save', 'stalemate-avoid']

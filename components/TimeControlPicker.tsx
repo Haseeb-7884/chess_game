@@ -89,6 +89,10 @@ export function TimeControlPicker({ value, onChange, collapsible = false }: Prop
                         setCustomOpen(false);
                         onChange(option);
                       }}
+                      hitSlop={{ top: 4, bottom: 4 }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                      aria-checked={active}
                     >
                       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label(option)}</Text>
                     </Tap>
@@ -104,6 +108,10 @@ export function TimeControlPicker({ value, onChange, collapsible = false }: Prop
               <Tap
                 style={[styles.chip, (customOpen || !isPreset) && styles.chipActive]}
                 onPress={() => setCustomOpen((v) => !v)}
+                hitSlop={{ top: 4, bottom: 4 }}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: customOpen || !isPreset }}
+                aria-checked={customOpen || !isPreset}
               >
                 <Text style={[styles.chipText, (customOpen || !isPreset) && styles.chipTextActive]}>
                   {!isPreset ? label(value) : 'Custom…'}
@@ -121,6 +129,9 @@ export function TimeControlPicker({ value, onChange, collapsible = false }: Prop
                       setCustomRule(r);
                       setCustomError(null);
                     }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: customRule === r }}
+                    aria-checked={customRule === r}
                   >
                     <Text style={[styles.chipText, customRule === r && styles.chipTextActive]}>
                       {r === 'increment' ? 'Increment' : 'Delay'}

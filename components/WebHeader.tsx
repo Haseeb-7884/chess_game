@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { boardTheme } from '../constants/theme';
 import { WEB_HEADER_HEIGHT } from '../lib/useLayout';
 import { ChessMark } from './ChessMark';
@@ -43,33 +43,38 @@ export function WebHeader({
   onSignIn,
 }: Props) {
   const styles = useStyles();
+  // Narrow browser windows (tablet / small laptop): everything has to fit in one row, so the name and the "Online" word go
+  // first (the dot and the avatar stay), then the link padding shrinks.
+  const { width } = useWindowDimensions();
+  const compact = width < 980;
+  const tight = width < 800;
   const initial = (displayName || 'G').charAt(0).toUpperCase();
 
   return (
     <View style={styles.bar}>
       <View style={styles.inner}>
-        <Tap style={styles.brand} onPress={onHome} disabled={locked}>
+        <Tap style={[styles.brand, tight && styles.brandTight]} onPress={onHome} disabled={locked}>
           <ChessMark size={34} />
           <Text style={styles.brandText}>Chessverse</Text>
         </Tap>
 
         <View style={[styles.nav, locked && styles.locked]}>
-          <NavLink label="Home" active={active === 'home'} onPress={onHome} disabled={locked} />
-          <NavLink label="Play" active={active === 'play'} onPress={onPlay} disabled={locked} />
-          <NavLink label="Learn" active={active === 'learn'} onPress={onLearn} disabled={locked} />
-          <NavLink label="History" active={active === 'history'} onPress={onHistory} disabled={locked} />
+          <NavLink label="Home" active={active === 'home'} onPress={onHome} disabled={locked} tight={tight} />
+          <NavLink label="Play" active={active === 'play'} onPress={onPlay} disabled={locked} tight={tight} />
+          <NavLink label="Learn" active={active === 'learn'} onPress={onLearn} disabled={locked} tight={tight} />
+          <NavLink label="History" active={active === 'history'} onPress={onHistory} disabled={locked} tight={tight} />
         </View>
 
-        <View style={styles.right}>
-          <View style={[styles.statusPill, !online && styles.statusPillOffline]}>
+        <View style={[styles.right, tight && styles.rightTight]}>
+          <View style={[styles.statusPill, !online && styles.statusPillOffline]} accessibilityLabel={online ? 'Online' : 'Offline'}>
             <View style={[styles.dot, online ? styles.dotOnline : styles.dotOffline]} />
-            <Text style={styles.statusText}>{online ? 'Online' : 'Offline'}</Text>
+            {!compact && <Text style={styles.statusText}>{online ? 'Online' : 'Offline'}</Text>}
           </View>
 
           <ThemeIconButton size={34} />
 
           {onInbox && (
-            <Tap style={styles.bell} onPress={onInbox} disabled={locked} hitSlop={8}>
+            <Tap style={styles.bell} onPress={onInbox} disabled={locked} hitSlop={8} accessibilityLabel="Challenges">
               <Icon name="bell" size={18} />
               {pendingChallenges > 0 && (
                 <View style={styles.badge}>
@@ -80,10 +85,12 @@ export function WebHeader({
           )}
 
           {signedIn ? (
-            <Tap style={styles.profile} onPress={onProfile} disabled={locked}>
-              <Text style={styles.name} numberOfLines={1}>
-                {displayName}
-              </Text>
+            <Tap style={styles.profile} onPress={onProfile} disabled={locked} accessibilityLabel={`Your profile, ${displayName}`}>
+              {!compact && (
+                <Text style={styles.name} numberOfLines={1}>
+                  {displayName}
+                </Text>
+              )}
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>{initial}</Text>
               </View>
@@ -104,11 +111,13 @@ function NavLink({
   active,
   onPress,
   disabled,
+  tight,
 }: {
   label: string;
   active: boolean;
   onPress: () => void;
   disabled?: boolean;
+  tight?: boolean;
 }) {
   const styles = useStyles();
   return (
@@ -116,7 +125,7 @@ function NavLink({
       onPress={onPress}
       disabled={disabled}
       pressScale={1}
-      style={[styles.link, active && styles.linkActive]}
+      style={[styles.link, tight && styles.linkTight, active && styles.linkActive]}
       hoverStyle={active ? undefined : styles.linkHover}
     >
       <Text style={[styles.linkText, active && styles.linkTextActive]}>{label}</Text>
@@ -144,6 +153,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     gap: 16,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 170 },
+  brandTight: { minWidth: 0 },
   brandBadge: {
     width: 34,
     height: 34,
@@ -156,11 +166,13 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   locked: { opacity: 0.4 },
   link: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 },
+  linkTight: { paddingHorizontal: 10 },
   linkActive: { backgroundColor: colors.gold(0.16) },
   linkHover: { backgroundColor: colors.ink(0.07) },
   linkText: { color: colors.inkText(0.65), fontSize: 14, fontWeight: '700' },
   linkTextActive: { color: colors.accentText, opacity: 1 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 14, minWidth: 170, justifyContent: 'flex-end' },
+  rightTight: { minWidth: 0, gap: 10 },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',

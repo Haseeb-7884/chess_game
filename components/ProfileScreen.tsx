@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { boardTheme, edge } from '../constants/theme';
 import { countryName, flagEmoji } from '../lib/countries';
 import { fetchMyGames, outcomeFor } from '../lib/history';
@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import { Tap } from './Tap';
 import { AppearanceSwitch } from './ThemeToggle';
 import { makeStyles, useTheme } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
 
 type Props = {
   /** Omit on a tab root. */
@@ -48,6 +49,7 @@ export function ProfileScreen({
 }: Props) {
   const colors = useTheme();
   const styles = useStyles();
+  const { shell } = useLayout();
   const initial = (displayName || 'U').charAt(0).toUpperCase();
   const [stats, setStats] = useState<Stats | null>(null);
 
@@ -75,18 +77,8 @@ export function ProfileScreen({
     };
   }, [guest, userId, online]);
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        {onBack && (
-          <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
-            <Icon name="chevronLeft" size={18} />
-          </Tap>
-        )}
-        <Text style={styles.title}>Profile</Text>
-      </View>
-
-      <View style={styles.card}>
+  const cardEl = (
+  <View style={[styles.card, shell && styles.cardWeb]}>
         <View style={[styles.avatar, avatarColor ? { backgroundColor: avatarColor } : null]}>
           <Text style={styles.avatarText}>{initial}</Text>
         </View>
@@ -129,49 +121,99 @@ export function ProfileScreen({
           </View>
         )}
       </View>
+  );
 
-      {!guest && onEditProfile && (
-        <Tap style={styles.historyRow} hoverStyle={styles.rowHover} onPress={onEditProfile}>
-          <Icon name="user" color={colors.accentText} size={18} />
-          <Text style={styles.historyText}>Edit profile & settings</Text>
-          <Icon name="chevronRight" size={16} />
-        </Tap>
-      )}
-
-      <AppearanceSwitch />
-
-      <Tap style={styles.historyRow} onPress={onHistory}>
-        <Icon name="history" color={colors.accentText} size={18} />
-        <Text style={styles.historyText}>Game history & replays</Text>
+  const menuEl = (
+    <>
+    {!guest && onEditProfile && (
+      <Tap style={styles.historyRow} hoverStyle={styles.rowHover} onPress={onEditProfile}>
+        <Icon name="user" color={colors.accentText} size={18} />
+        <Text style={styles.historyText}>Edit profile & settings</Text>
         <Icon name="chevronRight" size={16} />
       </Tap>
+    )}
 
-      {onAbout && (
-        <Tap style={styles.historyRow} hoverStyle={styles.rowHover} onPress={onAbout} accessibilityRole="button" testID="profile-about">
-          <Icon name="book" color={colors.accentText} size={18} />
-          <Text style={styles.historyText}>About & legal</Text>
-          <Icon name="chevronRight" size={16} />
-        </Tap>
-      )}
+    <AppearanceSwitch />
 
-      <View style={styles.spacer} />
+    <Tap style={styles.historyRow} onPress={onHistory}>
+      <Icon name="history" color={colors.accentText} size={18} />
+      <Text style={styles.historyText}>Game history & replays</Text>
+      <Icon name="chevronRight" size={16} />
+    </Tap>
 
-      {guest ? (
-        <Tap style={styles.signInButton} onPress={onSignIn}>
-          <Text style={styles.signInText}>Sign in or create an account</Text>
-        </Tap>
+    {onAbout && (
+      <Tap style={styles.historyRow} hoverStyle={styles.rowHover} onPress={onAbout} accessibilityRole="button" testID="profile-about">
+        <Icon name="book" color={colors.accentText} size={18} />
+        <Text style={styles.historyText}>About & legal</Text>
+        <Icon name="chevronRight" size={16} />
+      </Tap>
+    )}
+    </>
+  );
+
+  const signEl = (
+    <>
+    {guest ? (
+      <Tap style={styles.signInButton} onPress={onSignIn}>
+        <Text style={styles.signInText}>Sign in or create an account</Text>
+      </Tap>
+    ) : (
+      <Tap style={styles.signOutButton} onPress={onSignOut}>
+        <Icon name="close" color={colors.dangerText} size={18} />
+        <Text style={styles.signOutText}>Sign Out</Text>
+      </Tap>
+    )}
+    </>
+  );
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, shell && styles.containerWeb]}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.header}>
+        {onBack && (
+          <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
+            <Icon name="chevronLeft" size={18} />
+          </Tap>
+        )}
+        <Text style={styles.title}>Profile</Text>
+      </View>
+
+      {shell ? (
+        <View style={styles.cols}>
+          <View style={styles.colLeft}>{cardEl}</View>
+          <View style={styles.colRight}>
+            {menuEl}
+            <View style={styles.signGap} />
+            {signEl}
+          </View>
+        </View>
       ) : (
-        <Tap style={styles.signOutButton} onPress={onSignOut}>
-          <Icon name="close" color={colors.dangerText} size={18} />
-          <Text style={styles.signOutText}>Sign Out</Text>
-        </Tap>
+        <>
+          {cardEl}
+          {menuEl}
+          <View style={styles.spacer} />
+          {signEl}
+        </>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: edge.screen, paddingTop: 8 },
+  // The page scrolls: with the Appearance card and About & legal it is taller than most phone screens, and Sign Out
+  // sits at the very end. flexGrow keeps Sign Out at the bottom when everything fits.
+  scroll: { flex: 1 },
+  container: { flexGrow: 1, paddingHorizontal: edge.screen, paddingTop: 8, paddingBottom: 24 },
+  containerWeb: { width: '100%', maxWidth: 960, alignSelf: 'center' },
+  cols: { flexDirection: 'row', gap: 28, alignItems: 'flex-start' },
+  colLeft: { width: 340, flexShrink: 0 },
+  cardWeb: { alignSelf: 'stretch' },
+  colRight: { flex: 1, minWidth: 0, marginTop: -14 },
+  signGap: { height: 18 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 24 },
   backButton: {
     width: 34,
@@ -252,7 +294,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     marginBottom: 24,
   },
   signInText: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
-  spacer: { flex: 1 },
+  spacer: { flexGrow: 1, minHeight: 20 },
   signOutButton: {
     flexDirection: 'row',
     alignItems: 'center',

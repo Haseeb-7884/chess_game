@@ -29,6 +29,7 @@ import { QrScannerScreen } from './QrScannerScreen';
 import { TimeControlPicker } from './TimeControlPicker';
 import { Tap } from './Tap';
 import { makeStyles, useTheme } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
 
 type Props = {
   onBack: () => void;
@@ -55,6 +56,7 @@ export function ChallengeFriendScreen({
 }: Props) {
   const colors = useTheme();
   const styles = useStyles();
+  const { shell, wide } = useLayout();
   const [hostGame, setHostGame] = useState<GameRow | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -253,7 +255,7 @@ export function ChallengeFriendScreen({
 
   const header = (
     <View style={styles.header}>
-      <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
+      <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
         <Icon name="chevronLeft" size={18} />
       </Tap>
       <View style={styles.titleBadge}>
@@ -262,7 +264,7 @@ export function ChallengeFriendScreen({
       <Text style={styles.title}>Play with Friends</Text>
       <View style={styles.headerSpacer} />
       {userId && (
-        <Tap onPress={onOpenInbox} hitSlop={10} style={styles.bellButton}>
+        <Tap onPress={onOpenInbox} hitSlop={10} style={styles.bellButton} accessibilityLabel={inbox.incoming.length > 0 ? `Challenges, ${inbox.incoming.length} waiting` : 'Challenges'}>
           <Icon name="bell" size={18} />
           {inbox.incoming.length > 0 && (
             <View style={styles.bellBadge}>
@@ -298,215 +300,237 @@ export function ChallengeFriendScreen({
     );
   }
 
-  return (
-    <View style={styles.container}>
-      {header}
+  const leftEl = (
+    <>
+      <TimeControlPicker value={timeControl} onChange={handleTimeControlChange} collapsible />
 
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <TimeControlPicker value={timeControl} onChange={handleTimeControlChange} collapsible />
-
-        {inbox.incoming.length > 0 && (
-          <>
-            <Text style={styles.sectionLabel}>Challenges for you ({inbox.incoming.length})</Text>
-            <View style={styles.friendList}>
-              {inbox.incoming.map((g) => {
-                const challenger = inbox.profiles[g.white_id];
-                const name = challenger?.username ?? 'A member';
-                const initial = name.trim().charAt(0).toUpperCase() || '?';
-                const busy = busyChallengeId === g.id;
-                return (
-                  <View key={g.id} style={styles.friendRow}>
-                    <View style={styles.friendAvatar}>
-                      <Text style={styles.friendAvatarText}>{initial}</Text>
-                    </View>
-                    <View style={styles.friendInfo}>
-                      <Text style={styles.friendName}>{name}</Text>
-                      <Text style={styles.friendRating}>{describeGame(g)}</Text>
-                    </View>
-                    <Tap
-                      style={[styles.declineButton, busy && styles.inviteButtonDisabled]}
-                      onPress={() => handleDecline(g)}
-                      disabled={busy}
-                      hitSlop={6}
-                    >
-                      <Icon name="close" size={14} />
-                    </Tap>
-                    <Tap
-                      style={[styles.inviteButton, busy && styles.inviteButtonDisabled]}
-                      onPress={() => handleAccept(g)}
-                      disabled={busy}
-                      hitSlop={6}
-                    >
-                      {busy ? (
-                        <ActivityIndicator color={colors.onAccent} size="small" />
-                      ) : (
-                        <Text style={styles.inviteText}>Accept</Text>
-                      )}
-                    </Tap>
-                  </View>
-                );
-              })}
-            </View>
-            {inboxError && <Text style={styles.errorText}>{inboxError}</Text>}
-          </>
-        )}
-
-        <Text style={styles.sectionLabel}>Invite by link or QR</Text>
-        <View style={styles.codeCard}>
-          {!hostGame ? (
-            <>
-              <Text style={styles.cardHint}>
-                Create an invite, then share the link or let a friend scan the QR code — whoever opens it joins your
-                game.
-              </Text>
-              {createError && <Text style={styles.errorText}>{createError}</Text>}
-              <Tap
-                style={[styles.primaryButton, creating && styles.inviteButtonDisabled]}
-                onPress={handleCreateInvite}
-                disabled={creating}
-              >
-                {creating ? (
-                  <ActivityIndicator color={colors.onAccent} size="small" />
-                ) : (
-                  <>
-                    <Icon name="qr" size={16} color={colors.onAccent} />
-                    <Text style={styles.primaryButtonText}>Create invite</Text>
-                  </>
-                )}
-              </Tap>
-            </>
-          ) : (
-            <>
-              <Text style={styles.code}>{hostGame.room_code}</Text>
-              <View style={styles.qrBox}>
-                <QRCode
-                  value={makeJoinLink(hostGame.room_code)}
-                  size={148}
-                  color={colors.onAccent}
-                  backgroundColor={boardTheme.light}
-                />
-              </View>
-
-              <View style={styles.cardActions}>
-                <Tap style={styles.primaryButton} onPress={handleShare}>
-                  <Icon name="share" size={16} color={colors.onAccent} />
-                  <Text style={styles.primaryButtonText}>Share link</Text>
-                </Tap>
-                <Tap style={styles.secondaryButton} onPress={handleCancelInvite}>
-                  <Text style={styles.secondaryButtonText}>Cancel</Text>
-                </Tap>
-              </View>
-
-              <View style={styles.waitingRow}>
-                <ActivityIndicator color={colors.accentText} size="small" />
-                <Text style={styles.waitingText}>Waiting for your friend to join…</Text>
-              </View>
-            </>
-          )}
-          {notice && <Text style={styles.noticeText}>{notice}</Text>}
-        </View>
-
-        <Text style={styles.sectionLabel}>Have a code?</Text>
-        <View style={styles.joinCard}>
-          <View style={styles.joinRow}>
-            <View style={styles.joinInputWrap}>
-              <Icon name="search" color={colors.text} size={16} />
-              <TextInput
-                style={styles.joinInput}
-                placeholder="Enter room code"
-                placeholderTextColor={colors.inkText(0.35)}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={6}
-                value={joinCode}
-                onChangeText={(text) => setJoinCode(text.toUpperCase())}
-              />
-            </View>
-            {Platform.OS !== 'web' && (
-              <Tap style={styles.scanButton} onPress={() => setScanning(true)} hitSlop={6}>
-                <Icon name="qr" size={18} color={colors.accentText} />
-              </Tap>
-            )}
-            <Tap
-              style={[styles.joinButton, (joining || !joinCode.trim()) && styles.joinButtonDisabled]}
-              onPress={() => joinWithCode(joinCode)}
-              disabled={joining || !joinCode.trim()}
-              hitSlop={6}
-            >
-              {joining ? (
-                <ActivityIndicator color={colors.onAccent} size="small" />
-              ) : (
-                <Text style={styles.joinButtonText}>Join</Text>
-              )}
-            </Tap>
-          </View>
-          {joinError && <Text style={styles.errorText}>{joinError}</Text>}
-        </View>
-
-        <Text style={styles.sectionLabel}>
-          {query.trim() ? `Players matching "${query.trim()}" (${members.length})` : `Players (${members.length})`}
-        </Text>
-        <View style={[styles.joinInputWrap, styles.searchWrap]}>
-          <Icon name="search" color={colors.text} size={16} />
-          <TextInput
-            style={styles.joinInput}
-            placeholder="Search by username"
-            placeholderTextColor={colors.inkText(0.35)}
-            autoCapitalize="none"
-            autoCorrect={false}
-            value={query}
-            onChangeText={setQuery}
-          />
-          {query.length > 0 && (
-            <Tap onPress={() => setQuery('')} hitSlop={10}>
-              <Icon name="close" size={14} />
-            </Tap>
-          )}
-        </View>
-        {challengeError && <Text style={styles.errorText}>{challengeError}</Text>}
-
-        {membersLoading ? (
-          <ActivityIndicator color={colors.accentText} style={styles.codeSpinner} />
-        ) : members.length === 0 ? (
-          <Text style={styles.emptyText}>
-            {query.trim() ? 'No members with that username.' : 'No other registered members yet.'}
-          </Text>
-        ) : (
+      {inbox.incoming.length > 0 && (
+        <>
+          <Text style={styles.sectionLabel}>Challenges for you ({inbox.incoming.length})</Text>
           <View style={styles.friendList}>
-            {members.map((m) => {
-              const sending = sendingIds.has(m.id);
-              const alreadySent = sentTo.has(m.id);
-              const initial = m.username.trim().charAt(0).toUpperCase() || '?';
+            {inbox.incoming.map((g) => {
+              const challenger = inbox.profiles[g.white_id];
+              const name = challenger?.username ?? 'A member';
+              const initial = name.trim().charAt(0).toUpperCase() || '?';
+              const busy = busyChallengeId === g.id;
               return (
-                <View key={m.id} style={styles.friendRow}>
+                <View key={g.id} style={styles.friendRow}>
                   <View style={styles.friendAvatar}>
                     <Text style={styles.friendAvatarText}>{initial}</Text>
                   </View>
                   <View style={styles.friendInfo}>
-                    <Text style={styles.friendName}>{m.username}</Text>
-                    <Text style={styles.friendRating}>Rating {m.rating}</Text>
+                    <Text style={styles.friendName}>{name}</Text>
+                    <Text style={styles.friendRating}>{describeGame(g)}</Text>
                   </View>
                   <Tap
-                    style={[styles.inviteButton, (sending || alreadySent) && styles.inviteButtonDisabled]}
-                    onPress={() => handleChallenge(m)}
-                    disabled={sending || alreadySent}
+                    style={[styles.declineButton, busy && styles.inviteButtonDisabled]}
+                    onPress={() => handleDecline(g)}
+                    disabled={busy}
+                    hitSlop={6}
+                    accessibilityLabel="Decline challenge"
+                  >
+                    <Icon name="close" size={14} />
+                  </Tap>
+                  <Tap
+                    style={[styles.inviteButton, busy && styles.inviteButtonDisabled]}
+                    onPress={() => handleAccept(g)}
+                    disabled={busy}
                     hitSlop={6}
                   >
-                    {sending ? (
+                    {busy ? (
                       <ActivityIndicator color={colors.onAccent} size="small" />
-                    ) : alreadySent ? (
-                      <Text style={styles.inviteText}>Sent</Text>
                     ) : (
-                      <>
-                        <Icon name="personAdd" color={colors.onAccent} size={13} />
-                        <Text style={styles.inviteText}>Challenge</Text>
-                      </>
+                      <Text style={styles.inviteText}>Accept</Text>
                     )}
                   </Tap>
                 </View>
               );
             })}
           </View>
+          {inboxError && <Text style={styles.errorText}>{inboxError}</Text>}
+        </>
+      )}
+
+      <Text style={styles.sectionLabel}>Invite by link or QR</Text>
+      <View style={styles.codeCard}>
+        {!hostGame ? (
+          <>
+            <Text style={styles.cardHint}>
+              Create an invite, then share the link or let a friend scan the QR code — whoever opens it joins your
+              game.
+            </Text>
+            {createError && <Text style={styles.errorText}>{createError}</Text>}
+            <Tap
+              style={[styles.primaryButton, creating && styles.inviteButtonDisabled]}
+              onPress={handleCreateInvite}
+              disabled={creating}
+              hitSlop={{ top: 4, bottom: 4 }}
+            >
+              {creating ? (
+                <ActivityIndicator color={colors.onAccent} size="small" />
+              ) : (
+                <>
+                  <Icon name="qr" size={16} color={colors.onAccent} />
+                  <Text style={styles.primaryButtonText}>Create invite</Text>
+                </>
+              )}
+            </Tap>
+          </>
+        ) : (
+          <>
+            <Text style={styles.code}>{hostGame.room_code}</Text>
+            <View style={styles.qrBox}>
+              <QRCode
+                value={makeJoinLink(hostGame.room_code)}
+                size={148}
+                color={colors.onAccent}
+                backgroundColor={boardTheme.light}
+              />
+            </View>
+
+            <View style={styles.cardActions}>
+              <Tap style={styles.primaryButton} onPress={handleShare}>
+                <Icon name="share" size={16} color={colors.onAccent} />
+                <Text style={styles.primaryButtonText}>Share link</Text>
+              </Tap>
+              <Tap style={styles.secondaryButton} onPress={handleCancelInvite}>
+                <Text style={styles.secondaryButtonText}>Cancel</Text>
+              </Tap>
+            </View>
+
+            <View style={styles.waitingRow}>
+              <ActivityIndicator color={colors.accentText} size="small" />
+              <Text style={styles.waitingText}>Waiting for your friend to join…</Text>
+            </View>
+          </>
+        )}
+        {notice && <Text style={styles.noticeText}>{notice}</Text>}
+      </View>
+
+      <Text style={styles.sectionLabel}>Have a code?</Text>
+      <View style={styles.joinCard}>
+        <View style={styles.joinRow}>
+          <View style={styles.joinInputWrap}>
+            <Icon name="search" color={colors.text} size={16} />
+            <TextInput
+              style={styles.joinInput}
+              placeholder="Enter room code"
+              placeholderTextColor={colors.inkText(0.35)}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={6}
+              value={joinCode}
+              onChangeText={(text) => setJoinCode(text.toUpperCase())}
+            />
+          </View>
+          {Platform.OS !== 'web' && (
+            <Tap style={styles.scanButton} onPress={() => setScanning(true)} hitSlop={6} accessibilityLabel="Scan a friend’s QR code">
+              <Icon name="qr" size={18} color={colors.accentText} />
+            </Tap>
+          )}
+          <Tap
+            style={[styles.joinButton, (joining || !joinCode.trim()) && styles.joinButtonDisabled]}
+            onPress={() => joinWithCode(joinCode)}
+            disabled={joining || !joinCode.trim()}
+            hitSlop={6}
+          >
+            {joining ? (
+              <ActivityIndicator color={colors.onAccent} size="small" />
+            ) : (
+              <Text style={styles.joinButtonText}>Join</Text>
+            )}
+          </Tap>
+        </View>
+        {joinError && <Text style={styles.errorText}>{joinError}</Text>}
+      </View>
+    </>
+  );
+
+  const rightEl = (
+    <>
+      <Text style={styles.sectionLabel}>
+        {query.trim() ? `Players matching "${query.trim()}" (${members.length})` : `Players (${members.length})`}
+      </Text>
+      <View style={[styles.joinInputWrap, styles.searchWrap]}>
+        <Icon name="search" color={colors.text} size={16} />
+        <TextInput
+          style={styles.joinInput}
+          placeholder="Search by username"
+          placeholderTextColor={colors.inkText(0.35)}
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={query}
+          onChangeText={setQuery}
+        />
+        {query.length > 0 && (
+          <Tap onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
+            <Icon name="close" size={14} />
+          </Tap>
+        )}
+      </View>
+      {challengeError && <Text style={styles.errorText}>{challengeError}</Text>}
+
+      {membersLoading ? (
+        <ActivityIndicator color={colors.accentText} style={styles.codeSpinner} />
+      ) : members.length === 0 ? (
+        <Text style={styles.emptyText}>
+          {query.trim() ? 'No members with that username.' : 'No other registered members yet.'}
+        </Text>
+      ) : (
+        <View style={styles.friendList}>
+          {members.map((m) => {
+            const sending = sendingIds.has(m.id);
+            const alreadySent = sentTo.has(m.id);
+            const initial = m.username.trim().charAt(0).toUpperCase() || '?';
+            return (
+              <View key={m.id} style={styles.friendRow}>
+                <View style={styles.friendAvatar}>
+                  <Text style={styles.friendAvatarText}>{initial}</Text>
+                </View>
+                <View style={styles.friendInfo}>
+                  <Text style={styles.friendName}>{m.username}</Text>
+                  <Text style={styles.friendRating}>Rating {m.rating}</Text>
+                </View>
+                <Tap
+                  style={[styles.inviteButton, (sending || alreadySent) && styles.inviteButtonDisabled]}
+                  onPress={() => handleChallenge(m)}
+                  disabled={sending || alreadySent}
+                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                >
+                  {sending ? (
+                    <ActivityIndicator color={colors.onAccent} size="small" />
+                  ) : alreadySent ? (
+                    <Text style={styles.inviteText}>Sent</Text>
+                  ) : (
+                    <>
+                      <Icon name="personAdd" color={colors.onAccent} size={13} />
+                      <Text style={styles.inviteText}>Challenge</Text>
+                    </>
+                  )}
+                </Tap>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </>
+  );
+
+  return (
+    <View style={[styles.container, wide ? styles.containerWide : shell ? styles.containerShell : undefined]}>
+      {header}
+
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {wide ? (
+          <View style={styles.cols}>
+            <View style={styles.colLeft}>{leftEl}</View>
+            <View style={styles.colRight}>{rightEl}</View>
+          </View>
+        ) : (
+          <>
+            {leftEl}
+            {rightEl}
+          </>
         )}
       </ScrollView>
     </View>
@@ -515,6 +539,11 @@ export function ChallengeFriendScreen({
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   container: { flex: 1, paddingHorizontal: edge.screen, paddingTop: 8 },
+  containerShell: { width: '100%', maxWidth: 640, alignSelf: 'center' },
+  containerWide: { width: '100%', maxWidth: 1040, alignSelf: 'center' },
+  cols: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
+  colLeft: { flex: 1, minWidth: 0 },
+  colRight: { flex: 1, minWidth: 0, marginTop: -18 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 18 },
   headerSpacer: { flex: 1 },
   backButton: {
@@ -621,7 +650,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 16,
   },
-  searchWrap: { flex: 0, marginBottom: 12 },
+  // Not `flex: 0`: in the browser that collapses the search box to a 2 px line. Explicit sizing works everywhere.
+  searchWrap: { flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginBottom: 12 },
   joinInput: {
     flex: 1,
     paddingVertical: 13,

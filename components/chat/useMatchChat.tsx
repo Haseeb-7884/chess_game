@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { chatEnabled, createChatSession } from '../../lib/chat';
+import { useUsableHeight } from '../../lib/useLayout';
 import { DEFAULT_CHAT_PREFS, loadChatPrefs, saveChatPrefs, type ChatPrefs } from '../../lib/chat/prefs';
 import { reportPlayer, type ReportReason } from '../../lib/chat/report';
 import type { ChatSession, SendResult } from '../../lib/chat/session';
@@ -51,7 +52,7 @@ const TRAY_IDLE_MS = 9000;
 export function useMatchChat(o: Options): Result {
   const supported = chatEnabled;
   const { wide } = useLayout();
-  const { height: windowHeight } = useWindowDimensions();
+  const windowHeight = useUsableHeight();
   const sessionRef = useRef<ChatSession | null>(null);
   if (supported && !sessionRef.current) sessionRef.current = createChatSession(); // no I/O: just an object
   const session = sessionRef.current;

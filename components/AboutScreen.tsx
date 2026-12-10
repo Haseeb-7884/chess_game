@@ -4,8 +4,10 @@ import app from '../app.json';
 import { edge } from '../constants/theme';
 import { LEGAL_META, supportMailto, type LegalDocId } from '../constants/legal';
 import { makeStyles, useTheme } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
 import { ChessMark } from './ChessMark';
 import { Icon } from './Icon';
+import { ResponsiveGrid } from './ResponsiveGrid';
 import { Tap } from './Tap';
 
 type Props = {
@@ -26,10 +28,12 @@ const DOCS: { id: LegalDocId; label: string; icon: 'eye' | 'book' | 'flag' | 'sp
 export function AboutScreen({ onBack, onOpenDoc, onDeleteAccount }: Props) {
   const colors = useTheme();
   const styles = useStyles();
+  const { shell } = useLayout();
+  const rowStyle = shell ? [styles.row, styles.rowWeb] : styles.row;
   const version = app.expo.version;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, shell && styles.containerWeb]}>
       <View style={styles.header}>
         <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityRole="button" accessibilityLabel="Back" testID="about-back">
           <Icon name="chevronLeft" size={18} />
@@ -48,10 +52,11 @@ export function AboutScreen({ onBack, onOpenDoc, onDeleteAccount }: Props) {
         </Text>
       </View>
 
+      <ResponsiveGrid minItemWidth={340} maxColumns={2} gap={10} phoneGap={0} style={shell ? styles.gridWeb : undefined}>
       {DOCS.map((d) => (
         <Tap
           key={d.id}
-          style={styles.row}
+          style={rowStyle}
           hoverStyle={styles.rowHover}
           onPress={() => onOpenDoc(d.id)}
           accessibilityRole="button"
@@ -64,7 +69,7 @@ export function AboutScreen({ onBack, onOpenDoc, onDeleteAccount }: Props) {
       ))}
 
       <Tap
-        style={styles.row}
+        style={rowStyle}
         hoverStyle={styles.rowHover}
         onPress={() => Linking.openURL(supportMailto).catch(() => {})}
         accessibilityRole="link"
@@ -79,11 +84,12 @@ export function AboutScreen({ onBack, onOpenDoc, onDeleteAccount }: Props) {
         </View>
         <Icon name="chevronRight" size={16} />
       </Tap>
+      </ResponsiveGrid>
 
-      <View style={styles.spacer} />
+      {!shell && <View style={styles.spacer} />}
 
       {onDeleteAccount ? (
-        <Tap style={styles.deleteRow} hoverStyle={styles.rowHover} onPress={onDeleteAccount} accessibilityRole="button" testID="about-delete">
+        <Tap style={[styles.deleteRow, shell && styles.deleteRowWeb]} hoverStyle={styles.rowHover} onPress={onDeleteAccount} accessibilityRole="button" testID="about-delete">
           <Icon name="close" color={colors.dl('#FF8A80', '#B91C1C')} size={18} />
           <Text style={styles.deleteText}>Delete account</Text>
         </Tap>
@@ -96,6 +102,10 @@ export function AboutScreen({ onBack, onOpenDoc, onDeleteAccount }: Props) {
 const useStyles = makeStyles((colors) =>
   StyleSheet.create({
     container: { flex: 1, paddingHorizontal: edge.screen, paddingTop: 8 },
+    containerWeb: { width: '100%', maxWidth: 820, alignSelf: 'center' },
+    gridWeb: { marginTop: 10 },
+    rowWeb: { marginTop: 0 },
+    deleteRowWeb: { alignSelf: 'flex-start', paddingHorizontal: 28, marginTop: 28 },
     header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 20 },
     backButton: {
       width: 34,

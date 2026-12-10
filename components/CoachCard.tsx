@@ -67,11 +67,11 @@ export function CoachCard({ feedback, zenoLine, hint, onTakeBack, enabled, onTog
         {empty && <Text style={styles.line}>I’m {ENGINE_NAME}. I’ll explain my moves and tell you how yours are going. Tap Hint if you’re stuck.</Text>}
         <View style={styles.actions}>
           {onTakeBack && (
-            <Tap style={styles.chip} onPress={onTakeBack} hitSlop={6}>
+            <Tap style={styles.chip} onPress={onTakeBack} hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}>
               <Text style={styles.chipText}>Take back</Text>
             </Tap>
           )}
-          <Tap style={styles.chipQuiet} onPress={onToggle} hitSlop={6}>
+          <Tap style={styles.chipQuiet} onPress={onToggle} hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }} accessibilityLabel="Coach: on. Tap to turn off.">
             <Text style={styles.chipQuietText}>Coach: on</Text>
           </Tap>
         </View>

@@ -6,9 +6,11 @@ import type { GameRow } from '../lib/game';
 import { fetchMyGames, fetchProfilesByIds, outcomeFor, type Outcome, type ReplayTarget } from '../lib/history';
 import { loadLocalGames, type LocalGame } from '../lib/localGames';
 import { Icon } from './Icon';
+import { ResponsiveGrid } from './ResponsiveGrid';
 import { Tap } from './Tap';
 import { ENGINE_NAME } from '../lib/brand';
 import { makeStyles, useTheme } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
 
 type Props = {
   userId?: string;
@@ -39,6 +41,7 @@ function formatDate(iso: string): string {
 export function HistoryScreen({ userId, myName, myRating, online, onBack, onReplay }: Props) {
   const colors = useTheme();
   const styles = useStyles();
+  const { shell } = useLayout();
   const canShowOnline = Boolean(userId);
   const [tab, setTab] = useState<Tab>(canShowOnline && online ? 'online' : 'computer');
   const [onlineGames, setOnlineGames] = useState<GameRow[] | null>(null);
@@ -121,17 +124,17 @@ export function HistoryScreen({ userId, myName, myRating, online, onBack, onRepl
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, shell && styles.containerWeb]}>
       <View style={styles.header}>
         {onBack && (
-          <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
+          <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
             <Icon name="chevronLeft" size={18} />
           </Tap>
         )}
         <Text style={styles.title}>Game history</Text>
       </View>
 
-      <View style={styles.tabs}>
+      <View style={[styles.tabs, shell && styles.tabsWeb]} accessibilityRole="tablist">
         <TabButton label="Online games" active={tab === 'online'} onPress={() => setTab('online')} />
         <TabButton label={`vs ${ENGINE_NAME}`} active={tab === 'computer'} onPress={() => setTab('computer')} />
       </View>
@@ -147,6 +150,8 @@ export function HistoryScreen({ userId, myName, myRating, online, onBack, onRepl
             {canShowOnline && online && onlineGames !== null && onlineRows.length === 0 && (
               <Empty title="No finished games yet" body="Play a Quick Match or challenge a friend — every move is recorded and shows up here." />
             )}
+            {onlineRows.length > 0 && (
+              <ResponsiveGrid minItemWidth={340} maxColumns={2} gap={10}>
             {onlineRows.map((row) => (
               <Tap key={row.game.id} style={styles.row} hoverStyle={styles.rowHover} onPress={() => openOnline(row.game)}>
                 <View style={[styles.badge, { backgroundColor: OUTCOME_COLOR[row.outcome] }]}>
@@ -164,6 +169,8 @@ export function HistoryScreen({ userId, myName, myRating, online, onBack, onRepl
                 <Icon name="chevronRight" size={16} />
               </Tap>
             ))}
+              </ResponsiveGrid>
+            )}
           </>
         )}
 
@@ -173,6 +180,8 @@ export function HistoryScreen({ userId, myName, myRating, online, onBack, onRepl
             {localGames !== null && localGames.length === 0 && (
               <Empty title={`No games with ${ENGINE_NAME} yet`} body={`Games you finish against ${ENGINE_NAME} are saved on this device, even offline.`} />
             )}
+            {(localGames ?? []).length > 0 && (
+              <ResponsiveGrid minItemWidth={340} maxColumns={2} gap={10}>
             {(localGames ?? []).map((game) => {
               const outcome: Outcome =
                 game.result === 'draw' ? 'draw' : (game.result === 'white') === (game.playerColor === 'w') ? 'won' : 'lost';
@@ -193,6 +202,8 @@ export function HistoryScreen({ userId, myName, myRating, online, onBack, onRepl
                 </Tap>
               );
             })}
+              </ResponsiveGrid>
+            )}
           </>
         )}
       </ScrollView>
@@ -208,6 +219,10 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
       style={[styles.tab, active && styles.tabActive]}
       hoverStyle={active ? undefined : styles.tabHover}
       onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      aria-selected={active}
     >
       <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
     </Tap>
@@ -228,6 +243,8 @@ function Empty({ title, body }: { title: string; body: string }) {
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   container: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: edge.tight },
+  containerWeb: { maxWidth: 1120 },
+  tabsWeb: { alignSelf: 'flex-start', width: 420 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8, marginBottom: 16 },
   backButton: {
     width: 34,

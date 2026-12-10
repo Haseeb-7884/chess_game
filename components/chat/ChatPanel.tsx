@@ -2,13 +2,14 @@
 // reactions and phrases, and the options menu (mute, hide swear words, report). One component for both places:
 // docked in the desktop side column, or as a bottom sheet over the lower part of the game on phones.
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { MAX_TEXT } from '../../lib/chat/protocol';
 import type { ChatMessage, ChatSession } from '../../lib/chat/session';
 import { Icon } from '../Icon';
 import { Tap } from '../Tap';
 import type { ChatApi } from './chatApi';
 import { afterModalClose } from '../../lib/modalSwap';
+import { useUsableHeight } from '../../lib/useLayout';
 import { ChatMenu, ReportDialog } from './ChatMenu';
 import { QuickPicker } from './QuickPicker';
 import { useChatState } from './useChatState';
@@ -31,7 +32,7 @@ export function ChatPanel({ session, api, variant, dockHeight = DOCK_HEIGHT, opp
   const colors = useTheme();
   const styles = useStyles();
   const s = useChatState(session);
-  const { height } = useWindowDimensions();
+  const height = useUsableHeight();
   const [draft, setDraft] = useState('');
   const [quick, setQuick] = useState(false);
   const [menu, setMenu] = useState(false);

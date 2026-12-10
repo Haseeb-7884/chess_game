@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 import { TimeControlPicker } from './TimeControlPicker';
 import { Tap } from './Tap';
 import { makeStyles, useTheme } from '../lib/theme';
+import { useFormLayout, useLayout } from '../lib/useLayout';
 
 type Props = {
   onBack: () => void;
@@ -26,6 +27,8 @@ const POLL_MS = 3000;
 export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlChange, onGameReady }: Props) {
   const colors = useTheme();
   const styles = useStyles();
+  const form = useFormLayout();
+  const { wide } = useLayout();
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const readyRef = useRef(false);
@@ -102,9 +105,9 @@ export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlCha
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, wide ? styles.containerWide : form.column]}>
       <View style={styles.header}>
-        <Tap onPress={handleBack} hitSlop={12} style={styles.backButton}>
+        <Tap onPress={handleBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
           <Icon name="chevronLeft" size={18} />
         </Tap>
         <Text style={styles.title}>Quick Match</Text>
@@ -126,9 +129,39 @@ export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlCha
             <Text style={styles.cancelText}>Cancel</Text>
           </Tap>
         </View>
+      ) : wide ? (
+        <ScrollView keyboardShouldPersistTaps="handled" style={[styles.scroll, form.hug]} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <View style={styles.wideRow}>
+            <View style={styles.wideLeft}>
+              <Text style={styles.intro}>Pick a time control. You'll be matched with another member who picked the same one.</Text>
+              <View style={styles.pickerGap}>
+                <TimeControlPicker value={timeControl} onChange={onTimeControlChange} />
+              </View>
+            </View>
+            <View style={styles.wideRight}>
+              <View style={styles.sideCard}>
+                <Text style={styles.sideLabel}>Your match</Text>
+                <Text style={styles.sideTitle}>{describeTimeControl(timeControlMs, incrementMs, delayMs)}</Text>
+                <Text style={styles.sideText}>We look for another member who is waiting for the same time control.</Text>
+                {error && <Text style={[styles.errorText, styles.sideError]}>{error}</Text>}
+                <Tap
+                  style={[styles.findButton, styles.findButtonWide]}
+                  onPress={() => {
+                    setError(null);
+                    readyRef.current = false;
+                    setSearching(true);
+                  }}
+                >
+                  <Icon name="lightning" color={colors.onAccent} size={18} />
+                  <Text style={styles.findButtonText}>Find Opponent</Text>
+                </Tap>
+              </View>
+            </View>
+          </View>
+        </ScrollView>
       ) : (
         <>
-          <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={[styles.scroll, form.hug]} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
             <Text style={styles.intro}>
               Pick a time control. You'll be matched with another member who picked the same one.
             </Text>
@@ -155,6 +188,17 @@ export function QuickMatchScreen({ onBack, userId, timeControl, onTimeControlCha
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   container: { flex: 1, paddingHorizontal: edge.screen, paddingTop: 8 },
+  containerWide: { width: '100%', maxWidth: 1040, alignSelf: 'center' },
+  wideRow: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
+  wideLeft: { flex: 1, minWidth: 0 },
+  wideRight: { width: 360, flexShrink: 0 },
+  pickerGap: { marginTop: 16 },
+  sideCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 22, gap: 8 },
+  sideLabel: { color: colors.inkText(0.5), fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
+  sideTitle: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  sideText: { color: colors.inkText(0.6), fontSize: 13, lineHeight: 19 },
+  sideError: { textAlign: 'left' },
+  findButtonWide: { marginTop: 14, marginBottom: 0 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 18 },
   backButton: {
     width: 34,

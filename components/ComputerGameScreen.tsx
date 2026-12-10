@@ -461,13 +461,13 @@ export function ComputerGameScreen({
 
   const header = (
     <View style={styles.topRow}>
-      <Tap onPress={leave} hitSlop={12} style={styles.iconButton}>
+      <Tap onPress={leave} hitSlop={12} style={styles.iconButton} accessibilityLabel="Back">
         <Icon name="chevronLeft" size={18} />
       </Tap>
       <View style={styles.pill}>
         <Text style={styles.pillText}>{ENGINE_NAME} · {cfg.label}</Text>
       </View>
-      <Tap onPress={onNewGame} hitSlop={12} style={styles.iconButton}>
+      <Tap onPress={onNewGame} hitSlop={12} style={styles.iconButton} accessibilityLabel="New game">
         <Icon name="sparkle" size={16} />
       </Tap>
     </View>

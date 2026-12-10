@@ -52,7 +52,7 @@ export function ResetPasswordScreen({ mode, onBack, onDone, online }: Props) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         {onBack && (
-          <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
+          <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
             <Icon name="chevronLeft" size={18} />
           </Tap>
         )}

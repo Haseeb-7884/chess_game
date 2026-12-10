@@ -82,6 +82,21 @@ type Screen =
 const ACCOUNT_SCREENS: Screen[] = ['quickMatch', 'challengeFriend', 'inbox', 'game', 'editProfile', 'resetPassword', 'deleteAccount'];
 // Screens that use the whole browser width (the board layout manages its own columns).
 const FULL_WIDTH_SCREENS: Screen[] = ['game', 'computerGame', 'replay', 'trainer', 'puzzles'];
+// Screens with their own desktop layout (grids / columns). In the browser they get the wide page and centre themselves;
+// the rest stay in the 720 px column. Nothing here affects phones.
+const WEB_WIDE_SCREENS: Screen[] = [
+  'home',
+  'modeSelect',
+  'quickMatch',
+  'challengeFriend',
+  'computerSetup',
+  'learn',
+  'library',
+  'history',
+  'profile',
+  'editProfile',
+  'about',
+];
 
 // Phone navigation: which bottom tab each screen belongs to, and where each tab lands.
 const TAB_OF: Partial<Record<Screen, TabKey>> = {
@@ -769,7 +784,7 @@ function AppContent() {
 
   const pageStyle =
     layout.shell && !FULL_WIDTH_SCREENS.includes(currentScreen)
-      ? [styles.page, { maxWidth: currentScreen === 'home' ? 1280 : 720, paddingTop: currentScreen === 'home' ? 0 : 20 }]
+      ? [styles.page, { maxWidth: WEB_WIDE_SCREENS.includes(currentScreen) ? 1280 : 720, paddingTop: currentScreen === 'home' ? 0 : 20 }]
       : styles.page;
 
   return (

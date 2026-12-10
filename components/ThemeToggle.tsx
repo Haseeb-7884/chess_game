@@ -43,6 +43,7 @@ export function AppearanceSwitch() {
               testID={`theme-${o.key}`}
               style={[styles.segment, active && styles.segmentActive]}
               onPress={() => setName(o.key)}
+              hitSlop={{ top: 4, bottom: 4 }}
               pressScale={0.97}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}

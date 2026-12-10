@@ -6,7 +6,8 @@ import { useProgress } from '../lib/progress';
 import { VARIATION_COUNT } from '../lib/repertoire';
 import { PUZZLE_LIST } from '../lib/puzzles';
 import { Icon } from './Icon';
-import { LearnHeader, ProgressBar, useLearnStyles } from './LearnKit';
+import { LearnHeader, ProgressBar, useLearnContainer, useLearnStyles, useLearnWeb } from './LearnKit';
+import { ResponsiveGrid } from './ResponsiveGrid';
 import { Tap } from './Tap';
 import { ZenoAvatar } from './ZenoAvatar';
 import { makeStyles, useTheme } from '../lib/theme';
@@ -24,16 +25,18 @@ export function LearnHubScreen({ onBack, onOpenTrainer, onOpenPuzzles, onOpenLib
   const colors = useTheme();
   const styles = useStyles();
   const ls = useLearnStyles();
+  const container = useLearnContainer();
+  const web = useLearnWeb();
   const progress = useProgress();
   const { unlockedCount } = useDiscoveries();
   const linesDone = Object.keys(progress.lines).length;
   const solved = Object.values(progress.puzzles).filter((p) => p.solved).length;
 
   return (
-    <View style={ls.container}>
+    <View style={container}>
       <LearnHeader title="Learn chess" onBack={onBack} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ls.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.intro}>
+        <View style={[styles.intro, web.readable]}>
           <ZenoAvatar size={44} />
           <View style={styles.introText}>
             <Text style={styles.introTitle}>Hi, I’m {ENGINE_NAME}</Text>
@@ -43,6 +46,7 @@ export function LearnHubScreen({ onBack, onOpenTrainer, onOpenPuzzles, onOpenLib
           </View>
         </View>
 
+        <ResponsiveGrid minItemWidth={320}>
         <Tap style={ls.card} hoverStyle={ls.cardHover} onPress={onOpenTrainer}>
           <View style={ls.cardIcon}>
             <Icon name="book" color={colors.accentText} size={24} />
@@ -89,8 +93,9 @@ export function LearnHubScreen({ onBack, onOpenTrainer, onOpenPuzzles, onOpenLib
           </View>
           <Icon name="chevronRight" size={18} />
         </Tap>
+        </ResponsiveGrid>
 
-        <Tap style={ls.secondary} hoverStyle={ls.secondaryHover} onPress={onPlayZeno}>
+        <Tap style={[ls.secondary, web.button]} hoverStyle={ls.secondaryHover} onPress={onPlayZeno} hitSlop={{ top: 4, bottom: 4 }}>
           <Icon name="lightning" size={16} color={colors.accentText} />
           <Text style={ls.secondaryText}>Play a game with {ENGINE_NAME}</Text>
         </Tap>

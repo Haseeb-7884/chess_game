@@ -73,7 +73,7 @@ export function InboxScreen({ onBack, userId, inbox, onGameReady }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
+        <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
           <Icon name="chevronLeft" size={18} />
         </Tap>
         <View style={styles.titleBadge}>
@@ -121,6 +121,7 @@ export function InboxScreen({ onBack, userId, inbox, onGameReady }: Props) {
                         onPress={() => decline(g)}
                         disabled={busy}
                         hitSlop={6}
+                        accessibilityLabel="Decline challenge"
                       >
                         <Icon name="close" size={14} />
                       </Tap>

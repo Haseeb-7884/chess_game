@@ -7,6 +7,19 @@ import { AVATAR_COLORS, USERNAME_RULE, updateProfile, validateUsername, type Pro
 import { Icon } from './Icon';
 import { Tap } from './Tap';
 import { makeStyles, useTheme } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
+
+// Spoken names for the avatar colours (a screen reader would otherwise read out the hex code).
+const AVATAR_COLOR_NAMES: Record<string, string> = {
+  '#D9A441': 'gold',
+  '#E07A5F': 'coral',
+  '#81B29A': 'sage green',
+  '#6C8EAD': 'blue',
+  '#B07BAC': 'plum',
+  '#F2CC8F': 'sand',
+  '#7FB069': 'green',
+  '#E56B6F': 'rose',
+};
 
 type Props = {
   profile: Profile | null;
@@ -21,6 +34,7 @@ type Props = {
 export function EditProfileScreen({ profile, email, online, onBack, onSaved, onChangePassword, onDeleteAccount }: Props) {
   const colors = useTheme();
   const styles = useStyles();
+  const { wide } = useLayout();
   const [username, setUsername] = useState(profile?.username ?? '');
   const [country, setCountry] = useState<string | null>(profile?.country ?? null);
   const [avatarColor, setAvatarColor] = useState<string>(profile?.avatar_color ?? AVATAR_COLORS[0]);
@@ -77,15 +91,18 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
   const initial = (username.trim() || profile?.username || 'U').charAt(0).toUpperCase();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, wide && styles.containerWeb]}>
       <View style={styles.header}>
-        <Tap onPress={onBack} hitSlop={12} style={styles.backButton}>
+        <Tap onPress={onBack} hitSlop={12} style={styles.backButton} accessibilityLabel="Back">
           <Icon name="chevronLeft" size={18} />
         </Tap>
         <Text style={styles.title}>Edit profile</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        {wide ? (
+          <View style={styles.cols}>
+            <View style={styles.colLeft}>
         <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
           <Text style={styles.avatarText}>{initial}</Text>
         </View>
@@ -97,7 +114,109 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
               key={color}
               onPress={() => setAvatarColor(color)}
               style={[styles.swatch, { backgroundColor: color }, avatarColor === color && styles.swatchActive]}
-              accessibilityLabel={`Avatar colour ${color}`}
+              hitSlop={4}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: avatarColor === color }}
+              aria-checked={avatarColor === color}
+              accessibilityLabel={`Avatar colour ${AVATAR_COLOR_NAMES[color] ?? color}`}
+            >
+              {avatarColor === color && <Icon name="crown" size={14} color={colors.onAccent} filled />}
+            </Tap>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Username</Text>
+        <TextInput
+          style={styles.input}
+          value={username}
+          onChangeText={(t) => {
+            setUsername(t);
+            setSaved(false);
+          }}
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={20}
+          placeholder="Username"
+          placeholderTextColor={colors.inkText(0.4)}
+        />
+        <Text style={styles.hint}>{USERNAME_RULE}</Text>
+
+        <Text style={styles.label}>Country</Text>
+        <Tap style={styles.pickRow} hoverStyle={styles.rowHover} onPress={() => setPickerOpen(true)}>
+          <Text style={styles.pickText}>
+            {country ? `${flagEmoji(country)}  ${countryName(country)}` : 'Not set'}
+          </Text>
+          <Icon name="chevronRight" size={16} />
+        </Tap>
+
+            </View>
+            <View style={styles.colRight}>
+        <Text style={styles.label}>Board theme</Text>
+        <View style={styles.themeRow}>
+          {BOARD_STYLES.map((style) => (
+            <Tap
+              key={style.id}
+              onPress={() => setBoardStyle(style.id)}
+              style={[styles.themeCard, boardStyle.id === style.id && styles.themeCardActive]}
+              accessibilityLabel={`${style.name} board`}
+            >
+              <View style={styles.themeBoard}>
+                <View style={[styles.themeSq, { backgroundColor: style.light }]} />
+                <View style={[styles.themeSq, { backgroundColor: style.dark }]} />
+                <View style={[styles.themeSq, { backgroundColor: style.dark }]} />
+                <View style={[styles.themeSq, { backgroundColor: style.light }]} />
+              </View>
+              <Text style={styles.themeName}>{style.name}</Text>
+            </Tap>
+          ))}
+        </View>
+        <Text style={styles.hint}>Board theme is saved on this device.</Text>
+
+        {email && (
+          <>
+            <Text style={styles.label}>Email</Text>
+            <Text style={styles.email}>{email}</Text>
+          </>
+        )}
+
+        <Tap style={[styles.pickRow, { marginTop: 24 }]} hoverStyle={styles.rowHover} onPress={onChangePassword}>
+          <Text style={styles.pickText}>Change password</Text>
+          <Icon name="chevronRight" size={16} />
+        </Tap>
+
+        {onDeleteAccount && (
+          <Tap style={[styles.pickRow, { marginTop: 12 }]} hoverStyle={styles.rowHover} onPress={onDeleteAccount} accessibilityRole="button" testID="edit-delete-account">
+            <Text style={styles.deleteText}>Delete account</Text>
+            <Icon name="chevronRight" size={16} />
+          </Tap>
+        )}
+
+        {error && <Text style={styles.error}>{error}</Text>}
+        {saved && !error && <Text style={styles.success}>Saved.</Text>}
+
+        <Tap style={[styles.saveButton, !changed && styles.saveDisabled]} disabled={!changed || saving} onPress={save}>
+          {saving ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.saveText}>Save changes</Text>}
+        </Tap>
+            </View>
+          </View>
+        ) : (
+          <>
+        <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
+          <Text style={styles.avatarText}>{initial}</Text>
+        </View>
+
+        <Text style={styles.label}>Avatar colour</Text>
+        <View style={styles.swatchRow}>
+          {AVATAR_COLORS.map((color) => (
+            <Tap
+              key={color}
+              onPress={() => setAvatarColor(color)}
+              style={[styles.swatch, { backgroundColor: color }, avatarColor === color && styles.swatchActive]}
+              hitSlop={4}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: avatarColor === color }}
+              aria-checked={avatarColor === color}
+              accessibilityLabel={`Avatar colour ${AVATAR_COLOR_NAMES[color] ?? color}`}
             >
               {avatarColor === color && <Icon name="crown" size={14} color={colors.onAccent} filled />}
             </Tap>
@@ -174,6 +293,8 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
         <Tap style={[styles.saveButton, !changed && styles.saveDisabled]} disabled={!changed || saving} onPress={save}>
           {saving ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.saveText}>Save changes</Text>}
         </Tap>
+          </>
+        )}
       </ScrollView>
 
       <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
@@ -181,7 +302,7 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Choose your country</Text>
-              <Tap onPress={() => setPickerOpen(false)} hitSlop={10}>
+              <Tap onPress={() => setPickerOpen(false)} hitSlop={10} accessibilityLabel="Close">
                 <Icon name="close" size={18} />
               </Tap>
             </View>
@@ -234,6 +355,10 @@ export function EditProfileScreen({ profile, email, online, onBack, onSaved, onC
 
 const useStyles = makeStyles((colors) => StyleSheet.create({
   container: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: edge.screen, paddingTop: 8 },
+  containerWeb: { maxWidth: 960 },
+  cols: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
+  colLeft: { flex: 1, minWidth: 0 },
+  colRight: { flex: 1, minWidth: 0 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
   backButton: {
     width: 34,

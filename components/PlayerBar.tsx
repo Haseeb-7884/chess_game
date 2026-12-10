@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { boardTheme } from '../constants/theme';
 import { makeStyles } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
 
 export type ClockInfo = { text: string; active: boolean; low: boolean };
 
@@ -20,10 +21,11 @@ type Props = {
 
 export function PlayerBar({ name, rating, initial, self = false, clock, subtitle, avatarColor, avatar }: Props) {
   const styles = useStyles();
+  const { compact } = useLayout();
   const letter = (initial ?? name).trim().charAt(0).toUpperCase() || '?';
   return (
-    <View style={styles.playerBar}>
-      <View style={[styles.avatar, self && styles.avatarSelf, avatarColor ? { backgroundColor: avatarColor } : null]}>
+    <View style={[styles.playerBar, compact && styles.playerBarCompact]}>
+      <View style={[styles.avatar, compact && styles.avatarCompact, self && styles.avatarSelf, avatarColor ? { backgroundColor: avatarColor } : null]}>
         {avatar ?? <Text style={styles.avatarText}>{letter}</Text>}
       </View>
       <View style={styles.playerInfo}>
@@ -34,7 +36,7 @@ export function PlayerBar({ name, rating, initial, self = false, clock, subtitle
         {subtitle && <Text style={styles.playerRating}>{subtitle}</Text>}
       </View>
       {clock && (
-        <View style={[styles.clock, clock.active && styles.clockActive, clock.low && styles.clockLow]}>
+        <View style={[styles.clock, compact && styles.clockCompact, clock.active && styles.clockActive, clock.low && styles.clockLow]}>
           <Text style={[styles.clockText, clock.active && styles.clockTextActive]}>{clock.text}</Text>
         </View>
       )}
@@ -55,6 +57,9 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     marginVertical: 4,
     gap: 12,
   },
+  playerBarCompact: { padding: 7, marginVertical: 3 },
+  avatarCompact: { width: 34, height: 34, borderRadius: 17 },
+  clockCompact: { paddingVertical: 5 },
   avatar: {
     width: 42,
     height: 42,

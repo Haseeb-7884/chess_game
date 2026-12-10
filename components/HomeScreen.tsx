@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View, Platform } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, Platform, useWindowDimensions } from 'react-native';
 import { Chess } from 'chess.js';
 import { boardTheme } from '../constants/theme';
 import { LEVELS } from '../lib/engine';
@@ -65,6 +65,9 @@ export function HomeScreen({
   // The redesign (smaller buttons, chess-piece icons, extra spacing) is for the phone app only;
   // the browser keeps its original intro screen with just the new knight icon.
   const native = Platform.OS !== 'web';
+  // Logo + theme button + bell + "Hi, name" + avatar need about 430 px; on a normal phone (320-420 px wide) only the avatar fits.
+  const { width: screenW } = useWindowDimensions();
+  const showGreeting = screenW >= 440;
   const compact = native;
   const markSize = height < 700 ? 88 : 112;
 
@@ -203,13 +206,13 @@ export function HomeScreen({
         <View style={[styles.topBar, native && styles.nativeTopBar]}>
           <View style={styles.brand}>
             <ChessMark size={32} />
-            <Text style={styles.brandText}>Chessverse</Text>
+            <Text style={styles.brandText} numberOfLines={1}>Chessverse</Text>
           </View>
 
-          <View style={styles.topRight}>
+          <View style={[styles.topRight, !showGreeting && styles.topRightTight]}>
             <ThemeIconButton size={signedIn ? 36 : 34} />
             {onInbox && (
-              <Tap style={styles.roundButton} onPress={onInbox} hitSlop={10}>
+              <Tap style={styles.roundButton} onPress={onInbox} hitSlop={10} accessibilityLabel={pendingChallenges > 0 ? `Challenges, ${pendingChallenges} waiting` : 'Challenges'}>
                 <Icon name="bell" size={18} />
                 {pendingChallenges > 0 && (
                   <View style={styles.bellBadge}>
@@ -219,13 +222,21 @@ export function HomeScreen({
               </Tap>
             )}
             {signedIn ? (
-              <Tap style={styles.profile} onPress={onProfile} hitSlop={10}>
-                <View style={styles.profileText}>
-                  <Text style={styles.welcome}>Welcome back</Text>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {displayName ? `Hi, ${displayName}` : 'Hi'}
-                  </Text>
-                </View>
+              <Tap
+                style={styles.profile}
+                onPress={onProfile}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={displayName ? `Your profile, ${displayName}` : 'Your profile'}
+              >
+                {showGreeting && (
+                  <View style={styles.profileText}>
+                    <Text style={styles.welcome}>Welcome back</Text>
+                    <Text style={styles.name} numberOfLines={1}>
+                      {displayName ? `Hi, ${displayName}` : 'Hi'}
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.avatar}>
                   <Text style={styles.avatarText}>{initial}</Text>
                 </View>
@@ -304,7 +315,7 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     paddingTop: 8,
   },
   nativeTopBar: { paddingHorizontal: 24 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 },
   brandBadge: {
     width: 32,
     height: 32,
@@ -314,7 +325,8 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   brandText: { color: colors.text, fontSize: 18, fontWeight: '800' },
-  topRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 0 },
+  topRightTight: { gap: 10 },
   roundButton: {
     width: 36,
     height: 36,

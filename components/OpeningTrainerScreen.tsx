@@ -5,8 +5,9 @@ import { ENGINE_NAME } from '../lib/brand';
 import { useProgress } from '../lib/progress';
 import { COURSES, COURSE_BY_ID, type Course } from '../lib/repertoire';
 import { Icon } from './Icon';
-import { Dots, LearnHeader, ProgressBar, useLearnStyles } from './LearnKit';
+import { Dots, LearnHeader, ProgressBar, useLearnContainer, useLearnStyles, useLearnWeb } from './LearnKit';
 import { PieceGlyph } from './PieceGlyph';
+import { ResponsiveGrid } from './ResponsiveGrid';
 import { Tap } from './Tap';
 import { TrainerSession } from './TrainerSession';
 import { makeStyles, useTheme } from '../lib/theme';
@@ -23,6 +24,8 @@ export function OpeningTrainerScreen({ onBack, onPlayOn }: Props) {
   const colors = useTheme();
   const styles = useStyles();
   const ls = useLearnStyles();
+  const container = useLearnContainer();
+  const web = useLearnWeb();
   const [view, setView] = useState<View_>({ kind: 'list' });
   const progress = useProgress();
 
@@ -64,63 +67,71 @@ export function OpeningTrainerScreen({ onBack, onPlayOn }: Props) {
     const course = COURSE_BY_ID[view.id];
     const learned = learnedIn(course);
     return (
-      <View style={ls.container}>
+      <View style={container}>
         <LearnHeader title={course.name} onBack={back} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ls.scroll} showsVerticalScrollIndicator={false}>
-          <View style={styles.hero}>
-            <View style={course.side === 'w' && styles.whiteHeroTile}>
-              <PieceGlyph flat type="n" color={course.side} size={34} />
+          <View style={web.wide ? styles.courseRow : styles.courseStack}>
+            <View style={[ls.scroll, web.wide ? styles.courseLeft : undefined, { paddingBottom: 0 }]}>
+            <View style={styles.hero}>
+              <View style={course.side === 'w' && styles.whiteHeroTile}>
+                <PieceGlyph flat type="n" color={course.side} size={34} />
+              </View>
+              <View style={styles.heroText}>
+                <Text style={ls.cardTitle}>{course.tagline}</Text>
+                <Text style={ls.muted}>
+                  You play {course.side === 'w' ? 'White' : 'Black'} · {learned} of {course.variations.length} lines learned
+                </Text>
+                <ProgressBar value={learned} total={course.variations.length} />
+              </View>
             </View>
-            <View style={styles.heroText}>
-              <Text style={ls.cardTitle}>{course.tagline}</Text>
-              <Text style={ls.muted}>
-                You play {course.side === 'w' ? 'White' : 'Black'} · {learned} of {course.variations.length} lines learned
-              </Text>
-              <ProgressBar value={learned} total={course.variations.length} />
+
+            <Text style={ls.body}>{course.idea}</Text>
+
+            <Text style={ls.sectionLabel}>YOUR PLAN</Text>
+            {course.plan.map((p) => (
+              <View key={p} style={styles.planRow}>
+                <Icon name="check" size={14} color={colors.accentText} />
+                <Text style={[ls.body, styles.planText]}>{p}</Text>
+              </View>
+            ))}
+
+            <Tap style={ls.primary} hoverStyle={ls.primaryHover} onPress={() => setView({ kind: 'session', id: course.id, focus: null })}>
+              <Icon name="lightning" size={16} color={colors.onAccent} />
+              <Text style={ls.primaryText}>Start: {ENGINE_NAME} surprises me</Text>
+            </Tap>
+            <Text style={ls.muted}>
+              {ENGINE_NAME} picks a different reply each time (favouring lines you haven’t learned yet), so every game teaches a new branch.
+            </Text>
+
+            </View>
+            <View style={[ls.scroll, web.wide ? styles.courseRight : undefined, { paddingBottom: 0 }]}>
+            <Text style={ls.sectionLabel}>OR STUDY ONE LINE</Text>
+            <ResponsiveGrid minItemWidth={300} maxColumns={2}>
+            {course.variations.map((v) => {
+              const count = progress.lines[v.id]?.count ?? 0;
+              return (
+                <Tap key={v.id} style={ls.card} hoverStyle={ls.cardHover} onPress={() => setView({ kind: 'session', id: course.id, focus: v.id })}>
+                  <View style={[styles.statusDot, count > 0 && styles.statusDone]}>
+                    {count > 0 ? <Icon name="check" size={14} color="#0D0B1A" /> : <Text style={styles.statusNum}>{course.variations.indexOf(v) + 1}</Text>}
+                  </View>
+                  <View style={ls.cardText}>
+                    <View style={styles.titleRow}>
+                      <Text style={ls.cardTitle}>{v.name}</Text>
+                      {v.trap && (
+                        <View style={styles.trap}>
+                          <Text style={styles.trapText}>TRAP</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={ls.cardDesc}>{v.blurb}</Text>
+                  </View>
+                  <Icon name="chevronRight" size={16} />
+                </Tap>
+              );
+            })}
+            </ResponsiveGrid>
             </View>
           </View>
-
-          <Text style={ls.body}>{course.idea}</Text>
-
-          <Text style={ls.sectionLabel}>YOUR PLAN</Text>
-          {course.plan.map((p) => (
-            <View key={p} style={styles.planRow}>
-              <Icon name="check" size={14} color={colors.accentText} />
-              <Text style={[ls.body, styles.planText]}>{p}</Text>
-            </View>
-          ))}
-
-          <Tap style={ls.primary} hoverStyle={ls.primaryHover} onPress={() => setView({ kind: 'session', id: course.id, focus: null })}>
-            <Icon name="lightning" size={16} color={colors.onAccent} />
-            <Text style={ls.primaryText}>Start: {ENGINE_NAME} surprises me</Text>
-          </Tap>
-          <Text style={ls.muted}>
-            {ENGINE_NAME} picks a different reply each time (favouring lines you haven’t learned yet), so every game teaches a new branch.
-          </Text>
-
-          <Text style={ls.sectionLabel}>OR STUDY ONE LINE</Text>
-          {course.variations.map((v) => {
-            const count = progress.lines[v.id]?.count ?? 0;
-            return (
-              <Tap key={v.id} style={ls.card} hoverStyle={ls.cardHover} onPress={() => setView({ kind: 'session', id: course.id, focus: v.id })}>
-                <View style={[styles.statusDot, count > 0 && styles.statusDone]}>
-                  {count > 0 ? <Icon name="check" size={14} color="#0D0B1A" /> : <Text style={styles.statusNum}>{course.variations.indexOf(v) + 1}</Text>}
-                </View>
-                <View style={ls.cardText}>
-                  <View style={styles.titleRow}>
-                    <Text style={ls.cardTitle}>{v.name}</Text>
-                    {v.trap && (
-                      <View style={styles.trap}>
-                        <Text style={styles.trapText}>TRAP</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={ls.cardDesc}>{v.blurb}</Text>
-                </View>
-                <Icon name="chevronRight" size={16} />
-              </Tap>
-            );
-          })}
         </ScrollView>
       </View>
     );
@@ -129,10 +140,10 @@ export function OpeningTrainerScreen({ onBack, onPlayOn }: Props) {
   const total = COURSES.reduce((n, c) => n + c.variations.length, 0);
   const learnedAll = COURSES.reduce((n, c) => n + learnedIn(c), 0);
   return (
-    <View style={ls.container}>
+    <View style={container}>
       <LearnHeader title="Opening trainer" onBack={back} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ls.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={ls.body}>
+        <Text style={[ls.body, web.readable]}>
           Choose an opening. You play your side, {ENGINE_NAME} plays the other, explaining each move and answering differently every time.
         </Text>
         <ProgressBar value={learnedAll} total={total} />
@@ -142,6 +153,7 @@ export function OpeningTrainerScreen({ onBack, onPlayOn }: Props) {
         {(['w', 'b'] as const).map((side) => (
           <View key={side} style={styles.group}>
             <Text style={ls.sectionLabel}>{side === 'w' ? 'LEARN AS WHITE' : 'LEARN AS BLACK'}</Text>
+            <ResponsiveGrid minItemWidth={320} gap={8}>
             {COURSES.filter((c) => c.side === side).map((c) => (
               <Tap key={c.id} style={ls.card} hoverStyle={ls.cardHover} onPress={() => setView({ kind: 'course', id: c.id })}>
                 <View style={[ls.cardIcon, c.side === 'w' && styles.whiteTile]}>
@@ -160,6 +172,7 @@ export function OpeningTrainerScreen({ onBack, onPlayOn }: Props) {
                 <Icon name="chevronRight" size={16} />
               </Tap>
             ))}
+            </ResponsiveGrid>
           </View>
         ))}
       </ScrollView>
@@ -183,6 +196,10 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   },
   heroText: { flex: 1, gap: 4 },
   group: { gap: 8 },
+  courseStack: { gap: 12 },
+  courseRow: { flexDirection: 'row', gap: 28, alignItems: 'flex-start' },
+  courseLeft: { width: 400, flexShrink: 0 },
+  courseRight: { flex: 1, minWidth: 0 },
   planRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   planText: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },

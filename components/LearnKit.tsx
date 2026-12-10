@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { edge } from '../constants/theme';
 import { makeStyles, useTheme } from '../lib/theme';
+import { useLayout } from '../lib/useLayout';
 import { Icon } from './Icon';
 import { Tap } from './Tap';
 
@@ -44,6 +45,21 @@ export function Dots({ n }: { n: number }) {
       ))}
     </View>
   );
+}
+
+const webPage = StyleSheet.create({ wide: { maxWidth: 1120 }, readable: { maxWidth: 760 }, button: { alignSelf: 'flex-start', paddingHorizontal: 26 } });
+
+/** Learn screens' page column: 560 px on phones (unchanged), the full browser page (1120 px) in the browser. */
+export function useLearnContainer(): StyleProp<ViewStyle> {
+  const ls = useLearnStyles();
+  const { shell } = useLayout();
+  return shell ? [ls.container, webPage.wide] : ls.container;
+}
+
+/** Extra styles that only apply in the browser (undefined on phones, so nothing changes there). */
+export function useLearnWeb() {
+  const { shell, wide } = useLayout();
+  return { shell, wide, readable: shell ? webPage.readable : undefined, button: shell ? webPage.button : undefined };
 }
 
 /** Shared look of the Learn screens' cards and buttons. Use as `const ls = useLearnStyles();`. */
