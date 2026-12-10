@@ -17,7 +17,7 @@
         "backgroundImage": "./assets/android-icon-background.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.thadda.chessverse"
+      "package": "com.usmanbuilds.chessverse"
     },
     "web": {
       "bundler": "metro",

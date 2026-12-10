@@ -23,6 +23,9 @@ module.exports = ({ config }) => {
     plugins.push(['@livekit/react-native-expo-plugin', { android: { audioType: 'communication', enableScreenShareService: false } }]);
     // Removes the screen-share foreground service the library declares (see plugins/withLeanWebRTC.js).
     plugins.push('./plugins/withLeanWebRTC');
+    // Stops R8 (on in release builds) from stripping Java classes the WebRTC native code looks up while loading.
+    // Without it every preview/store build crashes on launch (see plugins/withWebRTCKeepRules.js).
+    plugins.push('./plugins/withWebRTCKeepRules');
     blocked.push('android.permission.FOREGROUND_SERVICE', 'android.permission.BLUETOOTH', 'android.permission.BLUETOOTH_ADMIN');
   }
 

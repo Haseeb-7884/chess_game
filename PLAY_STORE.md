@@ -10,7 +10,7 @@ Run `npm run check:play` any time. It tells you what is still a placeholder.
 | --- | --- | --- |
 | Public support email (shown in the policies, About screen and Play listing) | `constants/legal.json` → `meta.supportEmail`, then `npm run build:legal` | `support@chessverse.app`. Make sure this mailbox really receives mail: users, reviewers and Google will write to it |
 | Developer name (must match your Play developer account) | `constants/legal.json` → `meta.developer`, then `npm run build:legal` | `the Chessverse team` (the texts say "made by the Chessverse team"). The name on your Play listing comes from Play Console → Settings → Developer account |
-| Android package name | `app.json` → `expo.android.package` | `com.thadda.chessverse`. **Permanent once the first build is uploaded to Play.** |
+| Android package name | `app.json` → `expo.android.package` | `com.usmanbuilds.chessverse`. **Permanent once the first build is uploaded to Play.** Letters, numbers, dots and underscores only (no hyphens) |
 
 Use a mailbox you are happy to publish. It appears on public pages.
 
