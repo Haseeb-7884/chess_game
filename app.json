@@ -35,7 +35,7 @@
         "projectId": "88f3d136-1f9c-4abc-889c-727b8fbc26b2"
       }
     },
-    "owner": "thadda",
+    "owner": "usman_builds",
     "plugins": [
       "expo-sqlite",
       [
