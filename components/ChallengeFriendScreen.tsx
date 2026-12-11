@@ -30,6 +30,8 @@ import { TimeControlPicker } from './TimeControlPicker';
 import { Tap } from './Tap';
 import { makeStyles, useTheme } from '../lib/theme';
 import { useLayout } from '../lib/useLayout';
+import { useAppActive } from '../lib/useAppState';
+import { usePowerSaver } from '../lib/power';
 
 type Props = {
   onBack: () => void;
@@ -78,6 +80,8 @@ export function ChallengeFriendScreen({
 
   const readyRef = useRef(false);
   const hostGameRef = useRef<GameRow | null>(null);
+  const appActive = useAppActive();
+  const powerSaver = usePowerSaver();
   hostGameRef.current = hostGame;
 
   const { timeControlMs, incrementMs, delayMs } = toMs(timeControl);
@@ -105,8 +109,10 @@ export function ChallengeFriendScreen({
   }, [userId, query]);
 
   // While my invite-link room is open: watch for a friend joining (realtime + 3s poll fallback).
+  // Waiting for a friend to join the invite room: realtime is the main signal, this re-check is the safety net. It
+  // pauses while the app is in the background (checks again the moment it returns) and slows down in power saver.
   useEffect(() => {
-    if (!hostGame || !userId) return;
+    if (!hostGame || !userId || !appActive) return;
     const roomId = hostGame.id;
     let cancelled = false;
     function check(game: GameRow | null) {
@@ -117,16 +123,20 @@ export function ChallengeFriendScreen({
       }
     }
     const unsubscribe = subscribeToGame(roomId, check);
-    const timer = setInterval(() => {
-      fetchGame(roomId).then(check);
-    }, 3000);
+    fetchGame(roomId).then(check);
+    const timer = setInterval(
+      () => {
+        fetchGame(roomId).then(check);
+      },
+      powerSaver ? 6000 : 3000
+    );
     return () => {
       cancelled = true;
       unsubscribe();
       clearInterval(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hostGame?.id, userId]);
+  }, [hostGame?.id, userId, appActive, powerSaver]);
 
   // Leaving the screen with an unclaimed invite-link room: close it so it doesn't linger.
   useEffect(() => {

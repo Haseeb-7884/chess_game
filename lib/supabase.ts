@@ -3,6 +3,7 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { createClient } from '@supabase/supabase-js';
+import { createFetchWithTimeout } from './netFetch';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 // Supabase's newer dashboards/CLI integrations issue a "publishable key" instead of
@@ -35,6 +36,8 @@ export const supabase = createClient(
       persistSession: true,
       detectSessionInUrl: false,
     },
+    // Every request gets a time limit, so a stalled connection fails and is retried instead of hanging (lib/netFetch.ts).
+    global: { fetch: createFetchWithTimeout() },
   }
 );
 

@@ -1,3 +1,4 @@
+import { isRequestTimeout } from './netFetch';
 import { supabase } from './supabase';
 
 export type GameRow = {
@@ -216,6 +217,9 @@ async function submitViaEdgeFunction(gameId: string, args: SubmitMoveArgs): Prom
   const name = (error as { name?: string }).name;
   const response = (error as { context?: Response }).context;
   if (name === 'FunctionsFetchError') {
+    // Too slow (weak connection): the function may well exist and even have applied the move - just retry. Never
+    // read a timeout as "function not deployed", or one slow request would switch this session to the backup path.
+    if (isRequestTimeout(error)) throw retryable('Request timed out', error);
     // Offline - or the function simply is not there / not reachable from this browser. If the server answers
     // other requests it is the second case: use the plain RPC instead of retrying the function forever.
     if (validatedMoves !== true && (await serverReachable())) {

@@ -51,14 +51,14 @@ export function WebHeader({
   const initial = (displayName || 'G').charAt(0).toUpperCase();
 
   return (
-    <View style={styles.bar}>
+    <View style={styles.bar} role="banner">
       <View style={styles.inner}>
         <Tap style={[styles.brand, tight && styles.brandTight]} onPress={onHome} disabled={locked}>
           <ChessMark size={34} />
           <Text style={styles.brandText}>Chessverse</Text>
         </Tap>
 
-        <View style={[styles.nav, locked && styles.locked]}>
+        <View style={[styles.nav, locked && styles.locked]} role="navigation" aria-label="Main">
           <NavLink label="Home" active={active === 'home'} onPress={onHome} disabled={locked} tight={tight} />
           <NavLink label="Play" active={active === 'play'} onPress={onPlay} disabled={locked} tight={tight} />
           <NavLink label="Learn" active={active === 'learn'} onPress={onLearn} disabled={locked} tight={tight} />

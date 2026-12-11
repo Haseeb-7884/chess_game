@@ -109,7 +109,7 @@ export function GameModeSelectScreen({
           </View>
           <View style={styles.cardText}>
             <View style={styles.cardTitleRow}>
-              <Text style={styles.cardTitle}>Blitz Tournament</Text>
+              <Text style={[styles.cardTitle, styles.soonTitle]}>Blitz Tournament</Text>
               <View style={styles.soonBadge}>
                 <Text style={styles.soonBadgeText}>Coming soon</Text>
               </View>
@@ -124,7 +124,7 @@ export function GameModeSelectScreen({
           </View>
           <View style={styles.cardText}>
             <View style={styles.cardTitleRow}>
-              <Text style={styles.cardTitle}>Chess Championship</Text>
+              <Text style={[styles.cardTitle, styles.soonTitle]}>Chess Championship</Text>
               <View style={styles.soonBadge}>
                 <Text style={styles.soonBadgeText}>Coming soon</Text>
               </View>
@@ -177,8 +177,11 @@ const useStyles = makeStyles((colors) => StyleSheet.create({
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 3 },
   sectionLabel: { color: colors.inkText(0.4), fontSize: 11, fontWeight: '800', letterSpacing: 2, marginTop: 8, marginBottom: -4 },
-  soonCard: { opacity: 0.62, borderStyle: 'dashed' },
-  soonIcon: { backgroundColor: colors.ink(0.06) },
+  // Not available yet: dashed border, faded icon and softer title. The text itself is not faded with opacity, so it
+  // stays readable (contrast 4.5:1 or more in both themes).
+  soonCard: { borderStyle: 'dashed' },
+  soonIcon: { backgroundColor: colors.ink(0.06), opacity: 0.6 },
+  soonTitle: { color: colors.inkText(0.72) },
   soonBadge: {
     backgroundColor: colors.gold(0.16),
     borderRadius: 6,

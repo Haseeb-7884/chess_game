@@ -43,10 +43,7 @@ import { useChallenges } from './lib/useChallenges';
 import { useLayout, WEB_HEADER_HEIGHT } from './lib/useLayout';
 import { useOnline } from './lib/useOnline';
 import { Tap } from './components/Tap';
-import { LearnScreen } from './components/LearnScreen';
-import { LearnHubScreen } from './components/LearnHubScreen';
-import { OpeningTrainerScreen } from './components/OpeningTrainerScreen';
-import { PuzzleScreen } from './components/PuzzleScreen';
+import { LearnHubScreen, LearnScreen, OpeningTrainerScreen, PuzzleScreen, prefetchLazyScreens } from './components/lazyScreens';
 import { useDiscoveries } from './lib/discoveries';
 import { EdgeSwipeBack } from './components/EdgeSwipeBack';
 import { isStandalone, setupWebShell } from './lib/webShell';
@@ -203,6 +200,12 @@ function AppContent() {
   const deleteFromRef = useRef(deleteFrom);
   deleteFromRef.current = deleteFrom;
   const userId = session?.user.id;
+
+  // Web: once the first page is up, fetch the Learn / Puzzles screens in the background (no-op on phones).
+  useEffect(() => {
+    const timer = setTimeout(prefetchLazyScreens, 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -808,19 +811,30 @@ function AppContent() {
               onSignIn={goSignIn}
             />
           )}
-          <View style={pageStyle}>
+          {/* Web only: landmarks so screen-reader users can jump to the page content / navigation. */}
+          <View style={pageStyle} role={Platform.OS === 'web' ? 'main' : undefined}>
             <ScreenTransition screenKey={showSplash ? 'splash' : currentScreen} disabled={powerSaver}>
               {content}
             </ScreenTransition>
           </View>
-          {showTabs && (
-            <BottomTabs
-              active={TAB_OF[currentScreen] ?? null}
-              onSelect={selectTab}
-              playBadge={inbox.incoming.length}
-              signedIn={signedIn}
-            />
-          )}
+          {showTabs &&
+            (() => {
+              const tabs = (
+                <BottomTabs
+                  active={TAB_OF[currentScreen] ?? null}
+                  onSelect={selectTab}
+                  playBadge={inbox.incoming.length}
+                  signedIn={signedIn}
+                />
+              );
+              return Platform.OS === 'web' ? (
+                <View role="navigation" aria-label="Main">
+                  {tabs}
+                </View>
+              ) : (
+                tabs
+              );
+            })()}
           {legalDoc && !showSplash && (
             <LegalOverlay doc={legalDoc} onClose={() => setLegalDoc(null)} onOpenDoc={setLegalDoc} />
           )}
